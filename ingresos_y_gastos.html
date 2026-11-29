@@ -7,8 +7,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
     <style>
-        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --purple:#8b5cf6; }
+        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --purple:#8b5cf6; --teal:#1f6e78; }
         * { box-sizing:border-box; margin:0; padding:0; }
         body { font-family:'Inter',sans-serif; background:var(--bg-color); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
         .header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:white; border-bottom:1px solid var(--border-color); z-index:50; flex-shrink:0; }
@@ -35,26 +36,36 @@
         .page-title i { width:28px; height:28px; }
         .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:16px; }
         .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .filter-bar label { font-size:12px; font-weight:600; color:var(--text-muted); }
         .filter-bar select { padding:9px 12px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:white; font-weight:600; }
         .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
-        .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); }
-        .kpi-card.contratado { border-left:4px solid var(--info); }
-        .kpi-card.gastado { border-left:4px solid var(--danger); }
-        .kpi-card.cierre { border-left:4px solid var(--warning); }
-        .kpi-card.cobrado { border-left:4px solid var(--success); }
+        .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
+        .kpi-card.gastado { border-left-color:var(--danger); }
+        .kpi-card.cierre { border-left-color:var(--warning); }
+        .kpi-card.cobrado { border-left-color:var(--success); }
         .kpi-value { font-size:20px; font-weight:800; color:var(--text-main); }
         .kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; }
-        .kpi-pct { font-size:12px; font-weight:700; margin-top:2px; }
+        .card { background:white; border-radius:18px; padding:22px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); margin-bottom:18px; }
+        .card-title { font-size:15px; font-weight:700; color:var(--text-main); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .card-title i { color:var(--primary-blue); width:20px; height:20px; }
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        th, td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--border-color); }
+        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:10.5px; }
+        th.money, td.money { text-align:right; }
+        .resumen-table tr:first-child td { font-weight:800; background:#f1f5f9; }
+        .resumen-table td.money input.ef-input { text-align:right; width:180px; padding:6px 10px; border:1px solid var(--border-color); border-radius:8px; font-weight:700; font-family:inherit; font-size:13px; color:var(--primary-blue); }
         .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; }
         .chart-card { background:white; border-radius:18px; padding:18px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); }
         .chart-card.full { grid-column:1/-1; }
-        .chart-card-title { font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:10px; display:flex; align-items:center; gap:8px; }
+        .chart-card-title { font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
         .chart-card-title i { color:var(--primary-blue); width:18px; height:18px; }
-        .chart-box { position:relative; height:300px; }
-        .chart-box.tall { height:340px; }
+        .chart-card-title span { font-size:11px; color:var(--text-muted); font-weight:500; }
+        .chart-box { position:relative; height:340px; }
+        .empty-chart { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; min-height:300px; color:var(--text-muted); text-align:center; gap:8px; padding:20px; }
+        .empty-chart i { width:38px; height:38px; opacity:.4; }
         .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:white; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transition:opacity .25s; pointer-events:none; }
         .toast.show{ opacity:1; }
-        .demo-tag { font-size:11px; color:var(--warning); font-weight:700; background:#fef3c7; padding:2px 8px; border-radius:8px; margin-left:8px; }
     </style>
 </head>
 <body>
@@ -67,35 +78,34 @@
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
             <div class="page-title"><i data-lucide="pie-chart"></i> Ingresos y Gastos</div>
-            <div class="page-subtitle">Dashboard consolidado de la obra: flujo de caja, comportamiento de familias y distribución del gasto.<span class="demo-tag" id="demo-tag">Datos demo (Excel 3B Industria)</span></div>
+            <div class="page-subtitle">Dashboard consolidado con datos reales de ingresos y gastos registrados en la obra.</div>
 
             <div class="filter-bar">
-                <label style="font-size:12px;font-weight:600;color:var(--text-muted)">Obra:</label>
-                <select id="f-obra" onchange="renderTodo()"><option value="">Todas las obras (total general)</option></select>
+                <label>Obra:</label>
+                <select id="f-obra" onchange="renderTodo()"><option value="">Todas las obras</option></select>
             </div>
 
             <div class="kpi-grid" id="kpi-grid"></div>
 
+            <div class="card">
+                <div class="card-title"><i data-lucide="scale"></i> Resumen de la obra</div>
+                <div class="page-subtitle" style="margin-bottom:12px">El "Importe total de las obras (E4)" lo capturas tú; es el denominador de los porcentajes (%P, %E) en Variaciones de Costos.</div>
+                <div class="table-wrap">
+                    <table class="resumen-table">
+                        <thead><tr><th>Concepto</th><th class="money">Importe</th><th class="money">%</th></tr></thead>
+                        <tbody id="tbody-resumen"></tbody>
+                    </table>
+                </div>
+            </div>
+
             <div class="chart-grid">
-                <!-- GRAFICA 1 (replica Excel): Cronograma de Flujo -->
                 <div class="chart-card full">
-                    <div class="chart-card-title"><i data-lucide="trending-up"></i> Cronograma de Flujo de Caja <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Gastado vs Cobrado con hitos de pago</span></div>
-                    <div class="chart-box tall"><canvas id="chart-flujo"></canvas></div>
+                    <div class="chart-card-title"><i data-lucide="trending-up"></i> Cronograma de Flujo <span>· Saldo acumulado (cobrado − gastado) con hitos de pago</span></div>
+                    <div class="chart-box" id="box-flujo"><canvas id="chart-flujo"></canvas></div>
                 </div>
-                <!-- GRAFICA 2 (replica Excel): Comportamiento de familias -->
                 <div class="chart-card full">
-                    <div class="chart-card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Proyectado vs Erogado</span></div>
-                    <div class="chart-box tall"><canvas id="chart-familias"></canvas></div>
-                </div>
-                <!-- GRAFICA 3 (nueva): Distribución por categoría -->
-                <div class="chart-card">
-                    <div class="chart-card-title"><i data-lucide="pie-chart"></i> Distribución del Gasto por Categoría</div>
-                    <div class="chart-box"><canvas id="chart-categorias"></canvas></div>
-                </div>
-                <!-- GRAFICA 4 (nueva): Diferencia por familia -->
-                <div class="chart-card">
-                    <div class="chart-card-title"><i data-lucide="git-compare"></i> Diferencia Proyectado vs Erogado <span style="font-size:11px;color:var(--text-muted);font-weight:500">· por familia</span></div>
-                    <div class="chart-box"><canvas id="chart-diferencia"></canvas></div>
+                    <div class="chart-card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span>· Proyectado vs Erogado (captura proyecciones en Variaciones de Costos)</span></div>
+                    <div class="chart-box" id="box-familias"><canvas id="chart-familias"></canvas></div>
                 </div>
             </div>
         </main>
@@ -111,42 +121,22 @@
         function showToast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
         function cerrarSesion(){localStorage.clear();window.location.href='index.html';}
 
-        var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
+        if(window.ChartDataLabels){ try{ Chart.register(window.ChartDataLabels); }catch(e){} }
 
-        // ===== Datos DEMO reales del Excel (3B Industria) =====
-        var DEMO = {
-            contratado: 5626801.57,
-            gastado: 4824706.52,
-            cobrado: 5898013.40,
-            // Proyectado vs Erogado por familia (hoja Reporte r85-r94)
-            familias: [
-                {f:'SUBHIDROSANITARIO', proy:90000,    ero:90733.54},
-                {f:'SUBHERRERIA',       proy:280000,   ero:267286.21},
-                {f:'SUBESTRUCTURA',     proy:850000,   ero:896132.80},
-                {f:'SUBELECTRICO',      proy:125000,   ero:322890.00},
-                {f:'SUBCANCELERIA',     proy:150000,   ero:131827.16},
-                {f:'SUBALBAÑILERIA',    proy:450000,   ero:357391.05},
-                {f:'SUBACABADOS',       proy:200000,   ero:104568.96},
-                {f:'SINDICATO',         proy:350000,   ero:313320.00},
-                {f:'MOONOMINA',         proy:1200000,  ero:985748.16}
-            ],
-            // Gasto por categoría (Reporte r4-r8)
-            categorias: [{c:'CD', v:4114048.93},{c:'MAT', v:957471.05},{c:'CI', v:292337.59}],
-            // Hitos de pago (% del contratado)
-            hitos: [
-                {label:'Pago anticipo 50%',  pct:0.50},
-                {label:'Segundo pago 30%',   pct:0.30},
-                {label:'Pago finiquito 20%', pct:0.20}
-            ]
-        };
+        var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
 
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
         function loadIngresos(){ try{return JSON.parse(localStorage.getItem('fyttsa_ingresos')||'[]');}catch(e){return [];} }
-        function fmtMoney(n){return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});}
-        function fmtFecha(f){if(!f)return '';var d=new Date(f);if(isNaN(d))return f;return d.toLocaleDateString('es-MX',{month:'short',year:'2-digit'});}
+        function loadProyectados(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados')||'{}');}catch(e){return {};} }
+        function loadE4(){ return parseFloat(localStorage.getItem('fyttsa_importe_obras'))||0; }
+        function saveE4(v){ localStorage.setItem('fyttsa_importe_obras', String(v)); }
+        function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+        function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
+        function parseNum(s){ return parseFloat(String(s).replace(/[^0-9.-]/g,''))||0; }
 
         var charts = {};
-        function destroyCharts(){ Object.keys(charts).forEach(function(k){ if(charts[k]){charts[k].destroy();delete charts[k];} }); }
+        function destroyCharts(){ Object.keys(charts).forEach(function(k){ try{charts[k].destroy();}catch(e){} delete charts[k]; }); }
 
         function getDatos(){
             var obraSel = document.getElementById('f-obra').value;
@@ -156,129 +146,114 @@
                 gastos = gastos.filter(function(g){return g.proyecto===obraSel;});
                 ingresos = ingresos.filter(function(i){return i.proyecto===obraSel;});
             }
-            var usarDemo = gastos.length===0 && ingresos.length===0;
-            document.getElementById('demo-tag').style.display = usarDemo ? '' : 'none';
-
             var gastadoTotal = gastos.reduce(function(s,g){return s+(g.gasto||0);},0);
-            var cobradoTotal = ingresos.reduce(function(s,i){return s+(i.subtotal||0);},0);
-
-            // Proyectado/Erogado por familia
-            var famMap = {};
-            DEMO.familias.forEach(function(d){ famMap[d.f] = {proy:d.proy, ero:0}; });
-            gastos.forEach(function(g){ if(!famMap[g.familia]) famMap[g.familia]={proy:0,ero:0}; famMap[g.familia].ero += (g.gasto||0); });
-            // En modo demo, usar erogado del Excel
-            if(usarDemo){ DEMO.familias.forEach(function(d){ famMap[d.f].ero = d.ero; }); }
-
-            // Categorías (por actividad)
-            var catMap = {};
-            DEMO.categorias.forEach(function(d){ catMap[d.c]=0; });
-            gastos.forEach(function(g){ var k=g.actividad||'OTROS'; catMap[k]=(catMap[k]||0)+(g.gasto||0); });
-            if(usarDemo){ DEMO.categorias.forEach(function(d){ catMap[d.c]=d.v; }); }
-
-            var contratado = DEMO.contratado; // total general del Excel; podría venir de presupuestos
-            if(!usarDemo && gastadoTotal>contratado) contratado = gastadoTotal*1.16;
-
-            return {
-                usarDemo:usarDemo, obraSel:obraSel,
-                contratado:contratado, gastado:gastadoTotal||DEMO.gastado, cobrado:cobradoTotal||DEMO.cobrado,
-                cierre: (usarDemo? (DEMO.contratado-DEMO.gastado) : (contratado-gastadoTotal)),
-                famMap:famMap, catMap:catMap,
-                gastos:gastos, ingresos:ingresos
-            };
+            var cobradoTotal = ingresos.reduce(function(s,i){return s+(i.subtotal||i.importe||0);},0);
+            var eroMap = {};
+            FAMILIAS.forEach(function(f){ eroMap[f]=0; });
+            gastos.forEach(function(g){ var f=g.familia||'OTROS'; if(!(f in eroMap)) eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
+            return { obraSel:obraSel, gastos:gastos, ingresos:ingresos, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:loadProyectados(), e4:loadE4() };
         }
 
         function renderKPIs(d){
-            var pctGast = d.contratado? (d.gastado/d.contratado*100):0;
-            var pctCierre = d.contratado? (d.cierre/d.contratado*100):0;
-            var pctCob = d.contratado? (d.cobrado/d.contratado*100):0;
+            var saldo = d.cobrado - d.gastado;
             document.getElementById('kpi-grid').innerHTML =
-                '<div class="kpi-card contratado"><div class="kpi-label">Contratado</div><div class="kpi-value">$'+fmtMoney(d.contratado)+'</div><div class="kpi-pct" style="color:var(--info)">100.00%</div></div>'+
-                '<div class="kpi-card gastado"><div class="kpi-label">Gastado</div><div class="kpi-value">$'+fmtMoney(d.gastado)+'</div><div class="kpi-pct" style="color:var(--danger)">'+pctGast.toFixed(2)+'%</div></div>'+
-                '<div class="kpi-card cierre"><div class="kpi-label">Importe de cierre</div><div class="kpi-value">$'+fmtMoney(d.cierre)+'</div><div class="kpi-pct" style="color:var(--warning)">'+pctCierre.toFixed(2)+'%</div></div>'+
-                '<div class="kpi-card cobrado"><div class="kpi-label">Cobrado</div><div class="kpi-value">$'+fmtMoney(d.cobrado)+'</div><div class="kpi-pct" style="color:var(--success)">'+pctCob.toFixed(2)+'%</div></div>';
+                '<div class="kpi-card cobrado"><div class="kpi-label">Total Ingresos</div><div class="kpi-value">$'+fmtMoney(d.cobrado)+'</div></div>'+
+                '<div class="kpi-card gastado"><div class="kpi-label">Total Gastos</div><div class="kpi-value">$'+fmtMoney(d.gastado)+'</div></div>'+
+                '<div class="kpi-card cierre"><div class="kpi-label">Saldo</div><div class="kpi-value" style="color:'+(saldo>=0?'var(--success)':'var(--danger)')+'">$'+fmtMoney(saldo)+'</div></div>'+
+                '<div class="kpi-card"><div class="kpi-label">Movimientos</div><div class="kpi-value">'+(d.ingresos.length+d.gastos.length)+'</div></div>';
         }
 
-        // ===== GRAFICA 1: Cronograma de Flujo (réplica Excel) =====
+        function renderResumen(d){
+            var e4 = d.e4;
+            function pct(v){ return e4>0 ? (v/e4*100).toFixed(2)+'%' : '—'; }
+            var disp = e4 - d.gastado;
+            var util = d.cobrado - d.gastado;
+            document.getElementById('tbody-resumen').innerHTML =
+                '<tr><td>Importe total de las obras (E4)</td><td class="money"><input type="text" inputmode="decimal" class="ef-input" id="r-e4" value="'+fmtMoney(e4)+'" onchange="guardarE4()"></td><td class="money">100.00%</td></tr>'+
+                '<tr><td>Gastado</td><td class="money">$'+fmtMoney(d.gastado)+'</td><td class="money">'+pct(d.gastado)+'</td></tr>'+
+                '<tr><td>Cobrado</td><td class="money">$'+fmtMoney(d.cobrado)+'</td><td class="money">'+pct(d.cobrado)+'</td></tr>'+
+                '<tr><td>Disponible</td><td class="money">$'+fmtMoney(disp)+'</td><td class="money">'+pct(disp)+'</td></tr>'+
+                '<tr><td>Utilidad</td><td class="money">$'+fmtMoney(util)+'</td><td class="money">'+pct(util)+'</td></tr>';
+        }
+        function guardarE4(){ var v=parseNum(document.getElementById('r-e4').value); saveE4(v); showToast('Importe total de obras guardado'); renderTodo(); }
+
+        // ===== GRAFICA 1: Cronograma de Flujo (línea con marcadores) =====
         function renderFlujo(d){
-            var ctx = document.getElementById('chart-flujo').getContext('2d');
-            // Serie mensual acumulada
-            var meses = ['Ago 26','Sep 26','Oct 26','Nov 26','Dic 26','Ene 27','Feb 27'];
-            // Gastado acumulado (crece hasta d.gastado)
-            var gMax = d.gastado;
-            var gastadoAcum = [0.13, 0.29, 0.43, 0.60, 0.75, 0.88, 1.0].map(function(p){return +(gMax*p).toFixed(2);});
-            // Cobrado acumulado con saltos en hitos
-            var h1 = d.contratado*DEMO.hitos[0].pct; // 50%
-            var h2 = d.contratado*(DEMO.hitos[0].pct+DEMO.hitos[1].pct); // 80%
-            var cobMax = d.cobrado;
-            var cobradoAcum = [h1, h1, h2, h2, h2, cobMax*0.97, cobMax];
-            // Líneas de hitos (planas, punteadas)
-            var n = meses.length;
-            var ds = [
-                {label:'Gastado', data:gastadoAcum, borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,.10)', fill:true, tension:.35, pointRadius:3, borderWidth:2.5},
-                {label:'Cobrado', data:cobradoAcum, borderColor:'#10b981', backgroundColor:'rgba(16,185,129,.10)', fill:true, tension:.35, pointRadius:3, borderWidth:2.5},
-                {label:'Pago anticipo 50% ($'+fmtMoney(h1)+')', data:Array(n).fill(h1), borderColor:'#3b82f6', borderDash:[6,4], pointRadius:0, borderWidth:1.5, fill:false},
-                {label:'Acum. 80% anticipo+2º pago ($'+fmtMoney(h2)+')', data:Array(n).fill(h2), borderColor:'#8b5cf6', borderDash:[6,4], pointRadius:0, borderWidth:1.5, fill:false},
-                {label:'Contratado total ($'+fmtMoney(d.contratado)+')', data:Array(n).fill(d.contratado), borderColor:'#64748b', borderDash:[2,3], pointRadius:0, borderWidth:1, fill:false}
-            ];
-            charts.flujo = new Chart(ctx, {type:'line', data:{labels:meses, datasets:ds},
-                options:{responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
-                    scales:{y:{ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}}, grid:{color:'#eef2f7'}}, x:{grid:{display:false}}},
-                    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}}, tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}}}}});
+            var box = document.getElementById('box-flujo');
+            var evts = [];
+            d.ingresos.forEach(function(i){ var m=(i.subtotal||i.importe||0); evts.push({fecha:i.fecha, monto:m, esIng:true, label:(i.tipo||'Ingreso')+' · $'+fmtMoney(m)}); });
+            d.gastos.forEach(function(g){ evts.push({fecha:g.fecha, monto:-(g.gasto||0), esIng:false, label:''}); });
+            evts.sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            if(!evts.length){
+                box.innerHTML='<div class="empty-chart"><i data-lucide="inbox"></i><div>Sin movimientos registrados. Captura ingresos y gastos para ver el flujo.</div></div>';
+                lucide.createIcons(); return;
+            }
+            box.innerHTML='<canvas id="chart-flujo"></canvas>';
+            var labels = evts.map(function(e){return fmtFecha(e.fecha);});
+            var cum=0; var data = evts.map(function(e){cum+=e.monto;return +cum.toFixed(2);});
+            var mLbl = evts.map(function(e){return e.label;});
+            charts.flujo = new Chart(document.getElementById('chart-flujo').getContext('2d'), {
+                type:'line',
+                data:{ labels:labels, datasets:[
+                    { label:'Saldo acumulado', data:data, borderColor:'#1f6e78', backgroundColor:'rgba(31,110,120,.12)', fill:true, tension:.25, borderWidth:2.5,
+                      pointRadius:function(ctx){ return evts[ctx.dataIndex].esIng?5:2.5; },
+                      pointBackgroundColor:function(ctx){ return evts[ctx.dataIndex].esIng?'#1f6e78':'#94a3b8'; },
+                      pointBorderColor:'#fff', pointBorderWidth:1.5 }
+                ]},
+                options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+                    scales:{ y:{ ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}}, grid:{color:'#eef2f7'} },
+                             x:{ grid:{display:false}, ticks:{font:{size:9}, maxRotation:90, minRotation:45, autoSkip:true, maxTicksLimit:24} } },
+                    plugins:{ legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}},
+                        tooltip:{ callbacks:{ label:function(c){return 'Saldo: $'+fmtMoney(c.raw);}, title:function(items){var i=items[0].dataIndex; return fmtFecha(evts[i].fecha)+(evts[i].esIng?(' · '+evts[i].label):'');} } },
+                        datalabels:{ display:true, align:'top', anchor:'end', color:'#0f5159', backgroundColor:'rgba(255,255,255,.9)', borderRadius:4, padding:3, font:{size:9,weight:'700'},
+                            formatter:function(v,ctx){ return mLbl[ctx.dataIndex]||''; } } } },
+            plugins:[window.ChartDataLabels] });
         }
 
-        // ===== GRAFICA 2: Comportamiento de familias (réplica Excel) =====
+        // ===== GRAFICA 2: Comportamiento de Familias (barras con números) =====
         function renderFamilias(d){
-            var ctx = document.getElementById('chart-familias').getContext('2d');
-            var fams = Object.keys(d.famMap);
-            var proy = fams.map(function(f){return d.famMap[f].proy;});
-            var ero = fams.map(function(f){return d.famMap[f].ero;});
-            charts.familias = new Chart(ctx, {type:'bar', data:{labels:fams, datasets:[
-                {label:'Proyectado', data:proy, backgroundColor:'#94a3b8', borderRadius:4},
-                {label:'Erogado', data:ero, backgroundColor:'#000000', borderRadius:4}
-            ]}, options:{responsive:true, maintainAspectRatio:false,
-                scales:{y:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}}, grid:{color:'#eef2f7'}}, x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:45, minRotation:30}}},
-                plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}}, tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}}}}});
-        }
-
-        // ===== GRAFICA 3 (nueva): Distribución por categoría (doughnut) =====
-        function renderCategorias(d){
-            var ctx = document.getElementById('chart-categorias').getContext('2d');
-            var cats = Object.keys(d.catMap).filter(function(c){return d.catMap[c]>0;});
-            var vals = cats.map(function(c){return d.catMap[c];});
-            var colores = ['#000000','#64748b','#94a3b8','#ef4444','#f59e0b','#10b981','#3b82f6','#8b5cf6'];
-            charts.categorias = new Chart(ctx, {type:'doughnut', data:{labels:cats.map(function(c){return c;}), datasets:[{data:vals, backgroundColor:colores.slice(0,cats.length), borderWidth:2, borderColor:'#fff'}]},
-                options:{responsive:true, maintainAspectRatio:false, cutout:'58%',
-                    plugins:{legend:{position:'bottom', labels:{boxWidth:12, font:{size:11}, padding:8}}, tooltip:{callbacks:{label:function(c){var t=c.dataset.data.reduce(function(a,b){return a+b;},0);return c.label+': $'+fmtMoney(c.raw)+' ('+(c.raw/t*100).toFixed(1)+'%)';}}}}}});
-        }
-
-        // ===== GRAFICA 4 (nueva): Diferencia Proyectado vs Erogado (bar horizontal) =====
-        function renderDiferencia(d){
-            var ctx = document.getElementById('chart-diferencia').getContext('2d');
-            var fams = Object.keys(d.famMap);
-            var diff = fams.map(function(f){return +(d.famMap[f].ero - d.famMap[f].proy).toFixed(2);});
-            var colores = diff.map(function(v){return v>0 ? '#ef4444' : '#10b981';}); // rojo=sobre presupuesto, verde=bajo presupuesto
-            charts.diferencia = new Chart(ctx, {type:'bar', data:{labels:fams, datasets:[{label:'Erogado − Proyectado', data:diff, backgroundColor:colores, borderRadius:4}]},
-                options:{indexAxis:'y', responsive:true, maintainAspectRatio:false,
-                    scales:{x:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}}, grid:{color:'#eef2f7'}}, y:{grid:{display:false}, ticks:{font:{size:10}}},
-                        // línea cero
-                    },
-                    plugins:{legend:{display:false}, tooltip:{callbacks:{label:function(c){return (c.raw>=0?'Sobre presupuesto +':'Bajo presupuesto ')+'$'+fmtMoney(Math.abs(c.raw));}}}}}});
+            var box = document.getElementById('box-familias');
+            var fams = FAMILIAS.filter(function(f){ return (d.eroMap[f]||0)>0 || (d.proyMap[f]||0)>0; });
+            Object.keys(d.eroMap).forEach(function(f){ if(fams.indexOf(f)===-1 && (d.eroMap[f]||0)>0) fams.push(f); });
+            if(!fams.length){
+                box.innerHTML='<div class="empty-chart"><i data-lucide="inbox"></i><div>Sin gastos ni proyecciones. Registra gastos y captura proyecciones en "Variaciones de Costos".</div></div>';
+                lucide.createIcons(); return;
+            }
+            box.innerHTML='<canvas id="chart-familias"></canvas>';
+            var proy = fams.map(function(f){return +(d.proyMap[f]||0).toFixed(2);});
+            var ero = fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});
+            charts.familias = new Chart(document.getElementById('chart-familias').getContext('2d'), {
+                type:'bar',
+                data:{ labels:fams, datasets:[
+                    { label:'Proyectado', data:proy, backgroundColor:'#1f6e78', borderRadius:4, maxBarThickness:46,
+                      datalabels:{ display:true, anchor:'end', align:'top', rotation:-90, color:'#0f5159', font:{size:9,weight:'700'},
+                        formatter:function(v){ return v?('$'+fmtMoney(v)):''; } } },
+                    { label:'Erogado', data:ero, backgroundColor:'#f59e0b', borderRadius:4, maxBarThickness:46,
+                      datalabels:{ display:false } }
+                ]},
+                options:{ responsive:true, maintainAspectRatio:false,
+                    scales:{ y:{ ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}}, grid:{color:'#eef2f7'} },
+                             x:{ grid:{display:false}, ticks:{font:{size:10}, maxRotation:45, minRotation:30} } },
+                    plugins:{ legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}},
+                        tooltip:{ callbacks:{ label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);} } },
+                        datalabels:{ display:false } } },
+            plugins:[window.ChartDataLabels] });
         }
 
         function renderTodo(){
             destroyCharts();
             var d = getDatos();
             renderKPIs(d);
+            renderResumen(d);
             renderFlujo(d);
             renderFamilias(d);
-            renderCategorias(d);
-            renderDiferencia(d);
+            lucide.createIcons();
         }
 
         document.addEventListener('DOMContentLoaded', function(){
             var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
-            document.getElementById('f-obra').innerHTML='<option value="">Todas las obras (total general)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            document.getElementById('f-obra').innerHTML='<option value="">Todas las obras</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-ingresos-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
             renderTodo();

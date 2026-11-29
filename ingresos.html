@@ -64,6 +64,10 @@
         .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
         .kpi-value { font-size:22px; font-weight:800; color:var(--text-main); }
         .kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; }
+        .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; z-index:1000; padding:16px; }
+        .modal-box { background:white; border-radius:16px; padding:22px; width:100%; max-width:620px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+        .modal-title { font-size:16px; font-weight:800; color:var(--primary-blue); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:18px; flex-wrap:wrap; }
     </style>
 </head>
 <body>
@@ -122,12 +126,51 @@
                 <div class="card-title"><i data-lucide="list"></i> Ingresos registrados</div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Proyecto</th><th>Tipo</th><th>Descripción</th><th>Fecha</th><th>Importe</th><th>Subtotal</th><th></th></tr></thead>
+                        <thead><tr><th>Proyecto</th><th>Tipo</th><th>Descripción</th><th>Fecha</th><th>Importe</th><th>Subtotal</th><th style="text-align:center;">Acción</th></tr></thead>
                         <tbody id="tbody-ingresos"></tbody>
                     </table>
                 </div>
             </div>
         </main>
+    </div>
+    <div class="modal-overlay" id="modal-editar" style="display:none" onclick="if(event.target===this)cerrarModalEd()">
+        <div class="modal-box">
+            <div class="modal-title"><i data-lucide="pencil"></i> Editar ingreso</div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Proyecto *</label>
+                    <select class="form-select" id="ed-proyecto"></select>
+                </div>
+                <div class="form-group">
+                    <label>Tipo *</label>
+                    <select class="form-select" id="ed-tipo" onchange="document.getElementById('ed-descripcion').value=DESC_TIPO[this.value]||''">
+                        <option value="anticipo">Anticipo (50%)</option>
+                        <option value="segundo pago">Segundo pago (30%)</option>
+                        <option value="finiquito">Finiquito</option>
+                    </select>
+                </div>
+                <div class="form-group full">
+                    <label>Descripción *</label>
+                    <input type="text" class="form-input" id="ed-descripcion">
+                </div>
+                <div class="form-group">
+                    <label>Fecha *</label>
+                    <input type="date" class="form-input" id="ed-fecha">
+                </div>
+                <div class="form-group">
+                    <label>Importe *</label>
+                    <input type="text" inputmode="decimal" class="form-input" id="ed-importe" oninput="edCalcSub()">
+                </div>
+                <div class="form-group">
+                    <label>Subtotal (con IVA 16%)</label>
+                    <input type="text" class="form-input readonly" id="ed-subtotal" readonly>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="cerrarModalEd()"><i data-lucide="x"></i> Cancelar</button>
+                <button class="btn" onclick="guardarEdicionIngreso()"><i data-lucide="save"></i> Guardar cambios</button>
+            </div>
+        </div>
     </div>
     <div class="toast" id="toast"></div>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -177,6 +220,38 @@
         function limpiarForm(){ document.getElementById('i-descripcion').value=''; document.getElementById('i-importe').value=''; document.getElementById('i-subtotal').value=''; document.getElementById('i-fecha').valueAsDate=new Date(); onTipoChange(); }
         function eliminarIngreso(id){ var l=load().filter(function(x){return x.id!==id;}); save(l); render(); }
 
+        var ED_ID=null;
+        function edCalcSub(){ var imp=parseFloat(String(document.getElementById('ed-importe').value).replace(/[^0-9.-]/g,''))||0; document.getElementById('ed-subtotal').value='$'+fmtMoney(imp*1.16); }
+        function editarIngreso(id){
+            var r=load().find(function(x){return x.id===id;}); if(!r){showToast('Registro no encontrado');return;}
+            ED_ID=id;
+            document.getElementById('ed-proyecto').innerHTML=OBRAS.map(function(o){return '<option'+(o===r.proyecto?' selected':'')+'>'+o+'</option>';}).join('');
+            document.getElementById('ed-tipo').value=r.tipo||'anticipo';
+            document.getElementById('ed-descripcion').value=r.descripcion||'';
+            document.getElementById('ed-fecha').value=r.fecha||'';
+            document.getElementById('ed-importe').value=fmtMoney(r.importe||0);
+            edCalcSub();
+            document.getElementById('modal-editar').style.display='flex';
+            lucide.createIcons();
+        }
+        function cerrarModalEd(){ document.getElementById('modal-editar').style.display='none'; ED_ID=null; }
+        function guardarEdicionIngreso(){
+            if(!ED_ID){showToast('Sin registro seleccionado');return;}
+            var proyecto=document.getElementById('ed-proyecto').value;
+            var tipo=document.getElementById('ed-tipo').value;
+            var desc=document.getElementById('ed-descripcion').value.trim();
+            var fecha=document.getElementById('ed-fecha').value;
+            var imp=parseFloat(String(document.getElementById('ed-importe').value).replace(/[^0-9.-]/g,''));
+            if(!proyecto){showToast('Selecciona proyecto');return;}
+            if(!desc){showToast('Escribe la descripción');return;}
+            if(!fecha){showToast('Selecciona fecha');return;}
+            if(!imp||imp<=0){showToast('Captura el importe');return;}
+            var list=load(); var i=list.findIndex(function(x){return x.id===ED_ID;});
+            if(i<0){showToast('No encontrado');cerrarModalEd();return;}
+            list[i].proyecto=proyecto; list[i].tipo=tipo; list[i].descripcion=desc; list[i].fecha=fecha; list[i].importe=imp; list[i].subtotal=imp*1.16;
+            save(list); showToast('Ingreso actualizado'); cerrarModalEd(); render();
+        }
+
         function render(){
             var list=load().slice().sort(function(a,b){return (b.fecha||'').localeCompare(a.fecha||'');});
             var tb=document.getElementById('tbody-ingresos');
@@ -184,7 +259,7 @@
             else {
                 tb.innerHTML=list.map(function(r){
                     var badge = r.tipo==='finiquito'?'<span class="badge badge-success">Finiquito</span>':r.tipo==='segundo pago'?'<span class="badge badge-warning">2º pago</span>':'<span class="badge badge-info">Anticipo</span>';
-                    return '<tr><td>'+escapeHtml(r.proyecto)+'</td><td>'+badge+'</td><td>'+escapeHtml(r.descripcion)+'</td><td>'+fmtFecha(r.fecha)+'</td><td>$'+fmtMoney(r.importe)+'</td><td>$'+fmtMoney(r.subtotal)+'</td><td><button class="btn btn-danger" style="padding:6px 10px" onclick="eliminarIngreso(\''+r.id+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
+                    return '<tr><td>'+escapeHtml(r.proyecto)+'</td><td>'+badge+'</td><td>'+escapeHtml(r.descripcion)+'</td><td>'+fmtFecha(r.fecha)+'</td><td>$'+fmtMoney(r.importe)+'</td><td>$'+fmtMoney(r.subtotal)+'</td><td style="text-align:center;white-space:nowrap"><button class="btn btn-secondary" style="padding:6px 10px;margin-right:6px" title="Editar" onclick="editarIngreso(\''+r.id+'\')"><i data-lucide="pencil"></i></button><button class="btn btn-danger" style="padding:6px 10px" title="Eliminar" onclick="eliminarIngreso(\''+r.id+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
                 }).join('');
             }
             // KPIs
@@ -207,6 +282,7 @@
             onTipoChange();
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){ document.getElementById('sidebar').innerHTML=html; lucide.createIcons(); fyttsa_applyPrivilegeMenu(); var lk=document.getElementById('link-ingresos'); if(lk)lk.classList.add('active'); }).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu'); if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
+            document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ cerrarModalEd(); } });
             render();
         });
     </script>
