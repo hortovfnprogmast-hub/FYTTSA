@@ -91,6 +91,7 @@
         th{background:var(--bg-color);font-weight:700;color:var(--text-muted);text-transform:uppercase;font-size:10.5px}
         th.money,td.money{text-align:right}
         th.accion,td.accion{text-align:center}
+        th.estatus,td.estatus{text-align:center}
         td.editado{font-size:11px;color:var(--text-muted);white-space:nowrap}
         tr.total td{font-weight:800;background:#f1f5f9;border-top:2px solid var(--border-color)}
         td.partida{font-weight:600}
@@ -164,7 +165,7 @@
 
             <div class="tab-content active" id="tab-informe">
                 <div class="card">
-                    <div class="card-title"><i data-lucide="git-compare"></i> Análisis de variaciones de costos</div>
+                    <div class="card-title"><i data-lucide="git-compare"></i> Análisis de variaciones de costos <span class="card-sum" id="sum-var"></span></div>
                     <div class="card-note">Edita la columna <b>Proyectado</b> directo o con el lápiz de <b>Acción</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Proyectado / Contratado · %E = Erogado / Contratado.</div>
                     <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th><th class="accion">Acción</th><th>Editado</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
                 </div>
@@ -186,7 +187,7 @@
                         <input type="file" id="fg-csv" accept=".csv,text/csv" style="display:none" onchange="importarCSVGastado(this)">
                         <button class="btn btn-danger" style="padding:8px 12px" onclick="eliminarTodoGastado()"><i data-lucide="trash-2"></i> Eliminar todo</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th class="estatus">Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('cobrado')"><i data-lucide="plus"></i> Nuevo ingreso</button>
                 <div class="card">
@@ -198,8 +199,10 @@
                         <input type="date" id="fc-hasta" onchange="renderTodo()" title="Fecha hasta">
                         <input type="text" id="fc-buscar" placeholder="Buscar tipo, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fc')"><i data-lucide="x"></i> Limpiar</button>
+                        <button class="btn" style="padding:8px 12px" onclick="subirCSVCobrado()" title="Subir cobros desde Excel (CSV UTF-8: fecha,tipo,descripción,importe)"><i data-lucide="file-up"></i> CSV</button>
+                        <input type="file" id="fc-csv" accept=".csv,text/csv" style="display:none" onchange="importarCSVCobrado(this)">
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th class="estatus">Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
                 </div>
             </div>
 
@@ -227,7 +230,7 @@
                         <input type="text" id="gm-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('gm')"><i data-lucide="x"></i> Limpiar</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th class="estatus">Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="table"></i> Resumen por familia</div>
@@ -374,6 +377,7 @@
             }).join('');
             var td=tP-tE;
             html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">$'+fmtMoney(tP)+'</td><td class="money">'+pct(tP)+'</td><td class="money">$'+fmtMoney(tE)+'</td><td class="money">'+pct(tE)+'</td><td class="money '+(td<0?'neg':'pos')+'">'+(td<0?'-':'')+'$'+fmtMoney(Math.abs(td))+'</td><td class="accion"></td><td class="editado">'+(ultEd?fmtFechaHora(ultEd):'—')+'</td></tr>';
+            document.getElementById('sum-var').textContent='Total: $'+fmtMoney(tP);
             document.getElementById('tbody-var').innerHTML=html;
         }
 
@@ -399,7 +403,7 @@
             document.getElementById('sum-gastado').textContent='Total: $'+fmtMoney(d.gastado)+' · '+nAce+' aceptados';
             if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; return; }
             document.getElementById('tbody-gastado-c').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="estatus">'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
@@ -418,7 +422,7 @@
                 }
                 acc+=' <button class="btn-mini" onclick="editarIngreso(\''+i.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
                 acc+=' <button class="btn-mini no" onclick="eliminarIngreso(\''+i.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
-                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td><td>'+badgeFor(est)+'</td><td class="accion" style="white-space:nowrap">'+acc+'</td></tr>';
+                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td><td class="estatus">'+badgeFor(est)+'</td><td class="accion" style="white-space:nowrap">'+acc+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
@@ -441,7 +445,7 @@
             var list=filterGastos(d.gastosAll,'gm').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
             if(!list.length){ document.getElementById('tbody-gastado').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; document.getElementById('tbody-gastado-res').innerHTML=''; return; }
             document.getElementById('tbody-gastado').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="estatus">'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             var porFam={};
             d.gastos.forEach(function(g){ var k=g.familia||'OTROS'; if(!porFam[k])porFam[k]={n:0,t:0}; porFam[k].n++; porFam[k].t+=(g.gasto||0); });
@@ -845,6 +849,52 @@
                 showToast(n+' gastos eliminados de '+OBRA_SEL);
                 renderTodo();
             });
+        }
+
+        // ===== CSV de lo cobrado: subir cobros desde Excel =====
+        function subirCSVCobrado(){
+            if(!OBRA_SEL){ showToast('Selecciona la obra destino primero'); return; }
+            document.getElementById('fc-csv').click();
+        }
+        function importarCSVCobrado(input){
+            var file=input.files&&input.files[0]; input.value=''; if(!file)return;
+            var reader=new FileReader();
+            reader.onload=function(){
+                try{
+                    var rows=parseCSV(reader.result);
+                    if(rows.length<2){ showToast('CSV vacío o sin datos'); return; }
+                    var header=rows[0].map(normHeader);
+                    function findCol(cands){
+                        for(var c=0;c<cands.length;c++){ var e=header.indexOf(cands[c]); if(e>=0) return e; }
+                        for(var c=0;c<cands.length;c++){ for(var h2=0;h2<header.length;h2++){ if(header[h2]===cands[c]||header[h2].indexOf(cands[c])===0) return h2; } }
+                        return -1;
+                    }
+                    var idx={
+                        tipo:findCol(['tipo','tipo de cobro','tipo de ingreso']),
+                        descripcion:findCol(['descripcion','description','concepto','detalle']),
+                        fecha:findCol(['fecha','date','fch']),
+                        importe:findCol(['importe','monto','cobrado','total','cantidad','valor'])
+                    };
+                    var list=loadIngresos(); var n=0;
+                    for(var r=1;r<rows.length;r++){
+                        var row=rows[r]; if(row.length<2) continue;
+                        list.push({
+                            id:uid(),
+                            proyecto:OBRA_SEL,
+                            tipo: idx.tipo>=0? String(row[idx.tipo]||'anticipo').toLowerCase().trim() : 'anticipo',
+                            descripcion: idx.descripcion>=0? row[idx.descripcion] : '',
+                            fecha: idx.fecha>=0? parseFechaCSV(row[idx.fecha]) : new Date().toISOString().slice(0,10),
+                            importe: idx.importe>=0? parseFloat(String(row[idx.importe]).replace(/[^0-9.-]/g,''))||0 : 0,
+                            estatus:'aceptado'
+                        });
+                        n++;
+                    }
+                    localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+                    showToast('✓ '+n+' cobros importados a "'+OBRA_SEL+'"');
+                    renderTodo();
+                }catch(e){ showToast('Error al leer CSV: '+e.message); }
+            };
+            reader.readAsText(file,'UTF-8');
         }
 
         // ===== Filtros de lo gastado / lo cobrado / matriz de gastos =====
