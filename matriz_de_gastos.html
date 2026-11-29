@@ -20,6 +20,14 @@
         .main-layout { display:flex; flex:1; overflow:hidden; }
         .sidebar { width:260px; background:white; border-right:1px solid var(--border-color); overflow-y:auto; transition:transform .3s ease; flex-shrink:0; }
         @media (max-width:768px){ .sidebar{ position:fixed; height:calc(100vh - 60px); transform:translateX(-100%); z-index:40; } .sidebar.open{ transform:translateX(0); } .header-title{ display:none; } }
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 15px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: #e8e8e8 !important; color: #000000 !important; font-weight: 700 !important; border-left: 4px solid #000000 !important; border-radius: 8px !important; }
+        .nav-item.active i { color: var(--primary-blue); }
         .content { flex:1; padding:24px; overflow-y:auto; }
         @media (max-width:768px){ .content{ padding:16px; } }
         .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:6px; }
@@ -44,8 +52,30 @@
         tr:hover td { background:#fafbfc; }
         .empty-state { text-align:center; padding:30px 20px; color:var(--text-muted); }
         .empty-state i { width:40px; height:40px; margin-bottom:10px; opacity:.4; }
+        .badge { display:inline-block; padding:3px 9px; border-radius:10px; font-size:10.5px; font-weight:700; }
+        .badge-success { background:#dcfce7; color:#166534; }
+        .badge-danger { background:#fee2e2; color:#991b1b; }
+        .badge-warning { background:#fef3c7; color:#92400e; }
+        .badge-info { background:#e0e7ff; color:#3730a3; }
+        .btn-mini { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid var(--border-color); background:white; color:var(--text-main); font-family:inherit; }
+        .btn-mini i { width:13px; height:13px; }
+        .btn-mini.ok { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+        .btn-mini.no { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+        .btn-mini.foto { background:#e0e7ff; color:#3730a3; border-color:#c7d2fe; }
+        .btn-mini:hover { opacity:.85; }
+        .csv-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+        .btn-act { padding:8px 14px; border-radius:10px; border:1px solid var(--border-color); background:white; cursor:pointer; font-weight:600; font-size:13px; font-family:inherit; display:inline-flex; align-items:center; gap:6px; }
+        .btn-act:hover { border-color:var(--primary-blue); }
         .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:white; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transition:opacity .25s; pointer-events:none; }
         .toast.show{ opacity:1; }
+        /* Modal genérico */
+        .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.55); display:flex; align-items:center; justify-content:center; z-index:2000; padding:16px; }
+        .modal-box { background:white; border-radius:16px; padding:22px; max-width:560px; width:100%; max-height:90vh; overflow-y:auto; font-family:'Inter',sans-serif; }
+        .modal-box h3 { font-size:16px; font-weight:700; margin-bottom:8px; color:var(--text-main); }
+        .modal-box p { font-size:12px; color:var(--text-muted); margin-bottom:12px; }
+        .foto-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; margin-top:10px; }
+        .foto-grid img { width:100%; border-radius:10px; border:1px solid var(--border-color); }
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
     </style>
 </head>
 <body>
@@ -58,23 +88,42 @@
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
             <div class="page-title"><i data-lucide="table"></i> Matriz de Gastos</div>
-            <div class="page-subtitle">Visualiza por obra lo que llevas gastado. Solo se consideran los gastos aceptados.</div>
+            <div class="page-subtitle">Revisa por obra los gastos que suben los proveedores: acepta o rechaza, visualiza las fotografías e importa desde Excel (CSV).</div>
+
+            <!-- IMPORTAR CSV -->
+            <div class="card">
+                <div class="card-title"><i data-lucide="upload-cloud"></i> Importar gastos desde Excel (CSV UTF-8)</div>
+                <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">Sube las horas/gastos que ya llevas adelantados en Excel. Formato <strong>CSV UTF-8 (delimitado por comas)</strong> con columnas: proyecto, actividad, tipo, partida, familia, descripción, fecha, gasto.</p>
+                <div class="csv-bar">
+                    <input type="file" id="csv-file" accept=".csv,text/csv" style="font-size:13px;">
+                    <button class="btn-act" id="btn-import-csv"><i data-lucide="file-up"></i> Importar CSV</button>
+                    <button class="btn-act" id="btn-descargar-plantilla"><i data-lucide="download"></i> Descargar plantilla</button>
+                    <span id="csv-result" style="font-size:12px; font-weight:600;"></span>
+                </div>
+            </div>
 
             <div class="filter-bar">
                 <select id="f-obra"><option value="">(Todas las obras)</option></select>
                 <select id="f-familia"><option value="">(Todas las familias)</option></select>
+                <select id="f-estatus">
+                    <option value="">(Todos los estatus)</option>
+                    <option value="pendiente">Pendientes</option>
+                    <option value="aceptado">Aceptados</option>
+                    <option value="rechazado">Rechazados</option>
+                    <option value="borrador">Borradores</option>
+                </select>
                 <input type="date" id="f-desde">
                 <input type="date" id="f-hasta">
-                <button class="btn" onclick="render()" style="background:var(--primary-blue);color:white;border:none;padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer"><i data-lucide="filter"></i> Aplicar</button>
+                <button class="btn-act" onclick="render()" style="background:var(--primary-blue);color:white;border:none;"><i data-lucide="filter"></i> Aplicar</button>
             </div>
 
             <div class="kpi-row" id="kpi-row"></div>
 
             <div class="card">
-                <div class="card-title"><i data-lucide="table-properties"></i> Matriz de ingresos y gastos</div>
+                <div class="card-title"><i data-lucide="table-properties"></i> Matriz de gastos</div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>#</th><th>Proyecto</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gastado</th><th class="money">Acumulado</th></tr></thead>
+                        <thead><tr><th>#</th><th>Proyecto</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gastado</th><th class="money">Acum.</th><th>Comprob.</th><th>Evidencia</th><th>Estatus</th><th>Acción</th></tr></thead>
                         <tbody id="tbody-matriz"></tbody>
                     </table>
                 </div>
@@ -92,6 +141,7 @@
         </main>
     </div>
     <div class="toast" id="toast"></div>
+    <div id="modal-host"></div>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script>
@@ -103,53 +153,81 @@
         function cerrarSesion(){localStorage.clear();window.location.href='index.html';}
 
         var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
-        var FAMILIAS=['MATALBAÑILERIA','EYHARRENDAMIENTO','INDIRECTOS','SINDICATOS','SUBALBAÑILERIA','SUBESTRUCTURA','MATELECTRICO','MATHIDROSANITARIO','SUBHERRERIAS','SUBCANCELERIA','SUBACABADOS','SUBELECTRICO','SUBHIDROSANITARIO','MATACABADOS','MATCARPINTERIA','MAT ESTRUCTURA','MAQUINARIA','EQUIPO','ESTRUCTURA','ALBAÑILERIA','HIDROSANITARIO'];
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
 
-        function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
+        var STORE='fyttsa_gastos';
+        function loadGastos(){ try{return JSON.parse(localStorage.getItem(STORE)||'[]');}catch(e){return [];} }
+        function saveGastos(l){ localStorage.setItem(STORE, JSON.stringify(l)); }
         function fmtMoney(n){return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});}
         function fmtFecha(f){if(!f)return '';var d=new Date(f);if(isNaN(d))return f;return d.toLocaleDateString('es-MX');}
         function escapeHtml(s){if(s===null||s===undefined)return '';return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+        function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 
         function filtrar(){
-            var all=loadGastos().filter(function(g){return g.estatus==='aceptado';});
+            var all=loadGastos();
             var obra=document.getElementById('f-obra').value;
             var fam=document.getElementById('f-familia').value;
+            var est=document.getElementById('f-estatus').value;
             var desde=document.getElementById('f-desde').value;
             var hasta=document.getElementById('f-hasta').value;
             return all.filter(function(g){
                 if(obra && g.proyecto!==obra) return false;
                 if(fam && g.familia!==fam) return false;
+                if(est && g.estatus!==est) return false;
                 if(desde && g.fecha && g.fecha<desde) return false;
                 if(hasta && g.fecha && g.fecha>hasta) return false;
                 return true;
             }).sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
         }
 
+        function badgeFor(estatus){
+            return estatus==='aceptado'?'<span class="badge badge-success">Aceptado</span>':
+                   estatus==='rechazado'?'<span class="badge badge-danger">Rechazado</span>':
+                   estatus==='pendiente'?'<span class="badge badge-warning">Pendiente</span>':
+                   '<span class="badge badge-info">Borrador</span>';
+        }
+        function cantEvidencia(g){
+            var n = g.evidencia? g.evidencia.length : 0;
+            if(g.comprobante && g.comprobante.notaImg) n++;
+            return n;
+        }
+
         function render(){
             var list=filtrar();
             var tb=document.getElementById('tbody-matriz');
             if(!list.length){
-                tb.innerHTML='<tr><td colspan="10"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin gastos aceptados para este filtro.<br>Los gastos que suban los proveedores aparecerán aquí una vez aceptados.</div></div></td></tr>';
+                tb.innerHTML='<tr><td colspan="14"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin gastos para este filtro.<br>Los gastos que suban los proveedores aparecerán aquí para revisión.</div></div></td></tr>';
             } else {
                 var acum=0, rows='';
                 list.forEach(function(g,i){
                     acum+=g.gasto;
-                    rows+='<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.proyecto)+'</td><td>'+escapeHtml(g.actividad)+'</td><td>'+escapeHtml(g.tipo)+'</td><td>'+escapeHtml(g.partida)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="money acum">$'+fmtMoney(acum)+'</td></tr>';
+                    var comp = g.comprobante ? (g.comprobante.tipo==='factura'?'PDF+XML':'Nota') : '—';
+                    var nEv = cantEvidencia(g);
+                    var evBtn = nEv>0 ? '<button class="btn-mini foto" onclick="verFotos(\''+g.id+'\')"><i data-lucide="image"></i> '+nEv+'</button>' : '<span style="color:var(--text-muted)">—</span>';
+                    var acciones='';
+                    if(g.estatus==='pendiente' || g.estatus==='borrador'){
+                        acciones='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
+                                 '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                    } else {
+                        acciones='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
+                    }
+                    var extra = g.estatus==='rechazado' && g.motivoRechazo ? '<div style="font-size:10px;color:var(--danger);font-style:italic;margin-top:3px;">'+escapeHtml(g.motivoRechazo)+'</div>' :
+                                g.estatus==='aceptado' && g.fechaRevision ? '<div style="font-size:10px;color:var(--success);margin-top:3px;">'+fmtFecha(g.fechaRevision)+'</div>' : '';
+                    rows+='<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.proyecto)+'</td><td>'+escapeHtml(g.actividad)+'</td><td>'+escapeHtml(g.tipo)+'</td><td>'+escapeHtml(g.partida)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="money acum">$'+fmtMoney(acum)+'</td><td>'+comp+'</td><td>'+evBtn+'</td><td>'+badgeFor(g.estatus)+extra+'</td><td style="white-space:nowrap">'+acciones+'</td></tr>';
                 });
-                rows+='<tr class="total-row"><td colspan="8">TOTAL</td><td class="money">$'+fmtMoney(acum)+'</td><td class="money">$'+fmtMoney(acum)+'</td></tr>';
+                rows+='<tr class="total-row"><td colspan="8">TOTAL</td><td class="money">$'+fmtMoney(acum)+'</td><td class="money">$'+fmtMoney(acum)+'</td><td colspan="5"></td></tr>';
                 tb.innerHTML=rows;
             }
             // KPIs
             var total=list.reduce(function(s,g){return s+g.gasto;},0);
+            var nAcept=list.filter(function(g){return g.estatus==='aceptado';}).length;
+            var nPend=list.filter(function(g){return g.estatus==='pendiente'||g.estatus==='borrador';}).length;
             var nObras=new Set(list.map(function(g){return g.proyecto;})).size;
-            var porFam={};
-            list.forEach(function(g){porFam[g.familia]=(porFam[g.familia]||0)+g.gasto;});
-            var topFam=Object.keys(porFam).sort(function(a,b){return porFam[b]-porFam[a];})[0]||'—';
             document.getElementById('kpi-row').innerHTML=
-                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total gastado</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">'+list.length+'</div><div class="kpi-label">Gastos aceptados</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">'+nObras+'</div><div class="kpi-label">Obras con gasto</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value" style="font-size:14px">'+escapeHtml(topFam)+'</div><div class="kpi-label">Familia top</div></div>';
+                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total (filtro)</div></div>'+
+                '<div class="kpi-card" style="border-left-color:var(--success)"><div class="kpi-value">'+nAcept+'</div><div class="kpi-label">Aceptados</div></div>'+
+                '<div class="kpi-card" style="border-left-color:var(--warning)"><div class="kpi-value">'+nPend+'</div><div class="kpi-label">Por revisar</div></div>'+
+                '<div class="kpi-card"><div class="kpi-value">'+nObras+'</div><div class="kpi-label">Obras con gasto</div></div>';
             // Resumen por obra
             var porObra={};
             list.forEach(function(g){porObra[g.proyecto]=(porObra[g.proyecto]||0)+g.gasto;});
@@ -165,11 +243,124 @@
             lucide.createIcons();
         }
 
+        // ===== Aceptar / Rechazar =====
+        function aceptarGasto(id){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='aceptado'; g.fechaRevision=new Date().toISOString(); g.motivoRechazo=null;
+            saveGastos(list); render();
+            showToast('Gasto aceptado · '+fmtFecha(g.fechaRevision));
+        }
+        function abrirRechazo(id){
+            var host=document.getElementById('modal-host');
+            host.innerHTML='<div class="modal-overlay"><div class="modal-box">'+
+                '<h3>Rechazar gasto</h3>'+
+                '<p>Indica el motivo del rechazo. El proveedor lo verá.</p>'+
+                '<textarea id="motivo-rechazo" style="width:100%;min-height:90px;padding:10px;border:1px solid var(--border-color);border-radius:10px;font-family:inherit;font-size:13px;box-sizing:border-box;" placeholder="Ej. Falta evidencia fotográfica, importe no coincide con XML..."></textarea>'+
+                '<div class="modal-actions">'+
+                '<button class="btn-act" onclick="cerrarModal()">Cancelar</button>'+
+                '<button class="btn-act" id="btn-conf-rechazo" style="background:var(--danger);color:white;border:none;">Confirmar rechazo</button></div></div></div>';
+            document.getElementById('btn-conf-rechazo').addEventListener('click', function(){
+                var motivo=document.getElementById('motivo-rechazo').value.trim();
+                if(!motivo){ alert('Captura el motivo del rechazo'); return; }
+                rechazarGasto(id, motivo); cerrarModal();
+            });
+            lucide.createIcons();
+        }
+        function rechazarGasto(id, motivo){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='rechazado'; g.motivoRechazo=motivo; g.fechaRevision=new Date().toISOString();
+            saveGastos(list); render(); showToast('Gasto rechazado');
+        }
+        function reabrirGasto(id){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='pendiente'; g.fechaRevision=null; g.motivoRechazo=null;
+            saveGastos(list); render();
+        }
+        function cerrarModal(){ document.getElementById('modal-host').innerHTML=''; }
+
+        // ===== Visor de fotografías =====
+        function verFotos(id){
+            var g=loadGastos().find(function(x){return x.id===id;}); if(!g)return;
+            var fotos=[];
+            if(g.comprobante && g.comprobante.notaImg) fotos.push({src:g.comprobante.notaImg, label:'Comprobante (nota/ticket)'});
+            if(g.evidencia && g.evidencia.length){ g.evidencia.forEach(function(f,i){ fotos.push({src:f, label:'Evidencia '+(i+1)}); }); }
+            if(!fotos.length){ showToast('Sin fotografías'); return; }
+            var grid=fotos.map(function(f){ return '<figure style="text-align:center"><img src="'+f.src+'"><figcaption style="font-size:11px;color:var(--text-muted);margin-top:4px">'+escapeHtml(f.label)+'</figcaption></figure>'; }).join('');
+            var host=document.getElementById('modal-host');
+            host.innerHTML='<div class="modal-overlay" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<h3><i data-lucide="image" style="width:18px;height:18px;vertical-align:-3px;color:var(--primary-blue)"></i> Fotografías del gasto</h3>'+
+                '<p>'+escapeHtml(g.proyecto)+' · '+escapeHtml(g.descripcion)+' · $'+fmtMoney(g.gasto)+'</p>'+
+                '<div class="foto-grid">'+grid+'</div>'+
+                '<div class="modal-actions"><button class="btn-act" onclick="cerrarModal()">Cerrar</button></div></div></div>';
+            lucide.createIcons();
+        }
+
+        // ===== Importar CSV UTF-8 =====
+        function parseCSV(text){
+            var rows=[]; var lines=text.replace(/\r\n/g,'\n').split('\n');
+            for(var i=0;i<lines.length;i++){
+                var line=lines[i]; if(!line.trim()) continue;
+                var cells=[],cur='',inq=false;
+                for(var j=0;j<line.length;j++){ var ch=line[j]; if(ch==='"'){inq=!inq;} else if(ch===','&&!inq){cells.push(cur);cur='';} else {cur+=ch;} }
+                cells.push(cur); rows.push(cells.map(function(c){return c.trim();}));
+            }
+            return rows;
+        }
+        function importarCSV(){
+            var input=document.getElementById('csv-file'); var file=input.files[0];
+            var res=document.getElementById('csv-result');
+            if(!file){ res.style.color='var(--danger)'; res.textContent='Selecciona un archivo CSV'; return; }
+            var reader=new FileReader();
+            reader.onload=function(){
+                try{
+                    var rows=parseCSV(reader.result);
+                    if(rows.length<2){ res.style.color='var(--danger)'; res.textContent='CSV vacío o sin datos'; return; }
+                    var header=rows[0].map(function(h){return h.toLowerCase();});
+                    var idx={proyecto:-1,actividad:-1,tipo:-1,partida:-1,familia:-1,descripcion:-1,fecha:-1,gasto:-1};
+                    Object.keys(idx).forEach(function(k){ idx[k]=header.indexOf(k); });
+                    var list=loadGastos(); var importados=0;
+                    for(var r=1;r<rows.length;r++){
+                        var row=rows[r]; if(row.length<2) continue;
+                        list.push({
+                            id:uid(),
+                            proyecto: idx.proyecto>=0? row[idx.proyecto] : OBRAS[0],
+                            actividad: idx.actividad>=0? row[idx.actividad] : 'CD',
+                            tipo: idx.tipo>=0? row[idx.tipo] : 'MAT',
+                            partida: idx.partida>=0? row[idx.partida] : '',
+                            familia: idx.familia>=0? row[idx.familia] : '',
+                            descripcion: idx.descripcion>=0? row[idx.descripcion] : '',
+                            fecha: idx.fecha>=0? row[idx.fecha] : new Date().toISOString().slice(0,10),
+                            gasto: idx.gasto>=0? parseFloat(String(row[idx.gasto]).replace(/[^0-9.-]/g,''))||0 : 0,
+                            comprobante:{tipo:'nota'}, evidencia:[],
+                            proveedor:'Importación CSV', proveedorId:localStorage.getItem('usuario')||'',
+                            estatus:'aceptado', fechaEnvio:new Date().toISOString(), fechaRevision:new Date().toISOString(), motivoRechazo:null
+                        });
+                        importados++;
+                    }
+                    saveGastos(list);
+                    res.style.color='var(--success)'; res.textContent='✓ '+importados+' gastos importados y aceptados';
+                    input.value=''; render();
+                }catch(e){ res.style.color='var(--danger)'; res.textContent='Error al leer CSV: '+e.message; }
+            };
+            reader.readAsText(file,'UTF-8');
+        }
+        function descargarPlantilla(){
+            var csv='proyecto,actividad,tipo,partida,familia,descripcion,fecha,gasto\n';
+            csv+='3B Industria Tultepec,CD,MAT,ALBAÑILERIA,MATALBAÑILERIA,12 m3 concreto FC250,2026-08-10,30948.00\n';
+            csv+='3B Industria Tultepec,CI,IND,INDIRECTOS,INDINDIRECTOS,40 litros diesel generador,2026-08-18,1079.60\n';
+            csv+='3B Industria Tultepec,CD,MOO,NOMINA,MOONOMINA,Nomina semana 34,2026-08-22,42070.10\n';
+            var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+            var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='plantilla_gastos_fyttsa.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+
         document.addEventListener('DOMContentLoaded',function(){
             var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             document.getElementById('f-obra').innerHTML='<option value="">(Todas las obras)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
             document.getElementById('f-familia').innerHTML='<option value="">(Todas las familias)</option>'+FAMILIAS.map(function(f){return '<option>'+f+'</option>';}).join('');
+            var bi=document.getElementById('btn-import-csv'); if(bi) bi.addEventListener('click', importarCSV);
+            var bd=document.getElementById('btn-descargar-plantilla'); if(bd) bd.addEventListener('click', descargarPlantilla);
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-matriz-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
             render();

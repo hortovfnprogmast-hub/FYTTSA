@@ -25,6 +25,13 @@
         .sidebar { width: 260px; background: white; border-right: 1px solid var(--border-color); overflow-y: auto; transition: transform 0.3s ease; display: flex; flex-direction: column; flex-shrink: 0; }
         @media (max-width: 768px) { .sidebar { position: fixed; height: calc(100vh - 60px); transform: translateX(-100%); z-index: 40; } .sidebar.open { transform: translateX(0); } .header-title { display: none; } }
         .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 15px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: #e8e8e8 !important; color: #000000 !important; font-weight: 700 !important; border-left: 4px solid #000000 !important; border-radius: 8px !important; }
+        .nav-item.active i { color: var(--primary-blue); }
         .content { flex: 1; padding: 24px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
         @media (max-width: 768px) { .content { padding: 16px; } }
         .page-title { display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 800; color: var(--primary-blue); margin-bottom: 6px; }
@@ -76,6 +83,20 @@
         .toast.show { opacity: 1; }
         .table-wrap { overflow-x: auto; }
         .rechazo-note { font-size: 11.5px; color: var(--danger); margin-top: 4px; font-style: italic; }
+
+        /* === TABS HORIZONTALES (como cajachica) === */
+        .tabs-bar { display: flex; gap: 8px; margin-bottom: 20px; padding-bottom: 14px; border-bottom: 2px solid var(--border-color); flex-wrap: wrap; }
+        .tab-btn { background: var(--bg-color); border: 1.5px solid var(--border-color); color: var(--text-muted); padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer; border-radius: 10px; display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s; font-family: 'Inter', sans-serif; }
+        .tab-btn:hover { background: white; color: var(--text-main); border-color: var(--primary-blue); }
+        .tab-btn.active { background: var(--primary-blue); color: white; border-color: var(--primary-blue); box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+        .tab-btn i { width: 16px; height: 16px; }
+        .tab-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; font-size: 11px; font-weight: 800; background: white; color: var(--text-muted); border: 1px solid var(--border-color); }
+        .tab-btn.active .tab-badge { background: white; color: var(--primary-blue); border-color: white; }
+        .tab-btn.tab-rechazado.active .tab-badge { background: white; color: var(--danger); }
+        .tab-btn.tab-aceptado.active .tab-badge { background: white; color: var(--success); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; animation: fadeIn 0.25s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
     </style>
 </head>
 <body>
@@ -94,7 +115,16 @@
             <div class="page-title"><i data-lucide="receipt"></i> Gastos</div>
             <div class="page-subtitle">Registra tus gastos por obra. Adjunta factura (PDF + XML) o nota (foto del ticket), y hasta 3 fotos de evidencia.</div>
 
-            <!-- FORMULARIO -->
+            <!-- TABS HORIZONTALES -->
+            <div class="tabs-bar">
+                <button class="tab-btn tab-nuevo active" data-tab="nuevo"><i data-lucide="plus-circle"></i> Nuevo gasto</button>
+                <button class="tab-btn tab-guardado" data-tab="guardado"><i data-lucide="save"></i> Guardado <span class="tab-badge" id="badge-guardado">0</span></button>
+                <button class="tab-btn tab-aceptado" data-tab="aceptado"><i data-lucide="check-circle"></i> Aceptado <span class="tab-badge" id="badge-aceptado">0</span></button>
+                <button class="tab-btn tab-rechazado" data-tab="rechazado"><i data-lucide="x-circle"></i> Rechazado <span class="tab-badge" id="badge-rechazado">0</span></button>
+            </div>
+
+            <!-- ============ TAB NUEVO GASTO ============ -->
+            <div class="tab-content active" id="content-nuevo">
             <div class="card">
                 <div class="card-title"><i data-lucide="file-plus-2"></i> Nuevo gasto</div>
                 <div class="form-grid">
@@ -105,30 +135,37 @@
                     <div class="form-group">
                         <label>Actividad *</label>
                         <select class="form-select" id="g-actividad">
-                            <option value="CD">CD - Construcción Directa</option>
-                            <option value="CI">CI - Construcción Indirecta</option>
-                            <option value="CC">CC - Comercial / Caseta</option>
+                            <option value="CD">CD</option>
+                            <option value="CI">CI</option>
+                            <option value="CC">CC</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Tipo *</label>
                         <select class="form-select" id="g-tipo">
-                            <option value="MAT">MAT - Materiales</option>
-                            <option value="IND">IND - Indirectos</option>
-                            <option value="MOO">MOO - Mano de Obra</option>
-                            <option value="EQP">EQP - Equipo</option>
+                            <option value="EYH">EYH</option>
+                            <option value="IND">IND</option>
+                            <option value="MAT">MAT</option>
+                            <option value="MOO">MOO</option>
                             <option value="SIN SINDICATO">SIN SINDICATO</option>
+                            <option value="SUB">SUB</option>
                         </select>
                     </div>
                     <div class="form-group">
                         <label>Partida *</label>
-                        <input type="text" class="form-input" id="g-partida" list="dl-partidas" placeholder="Ej. ALBAÑILERIA">
-                        <datalist id="dl-partidas">
-                            <option>ALBAÑILERIA</option><option>INDIRECTOS</option><option>ARRENDAMIENTO</option>
-                            <option>NOMINA</option><option>ESTRUCTURA</option><option>HIDROSANITARIO</option>
-                            <option>ELECTRICO</option><option>ACABADOS</option><option>CANCELERIA</option>
-                            <option>HERRERIA</option><option>CARPINTERIA</option><option>AGREGADOS</option>
-                        </datalist>
+                        <select class="form-select" id="g-partida">
+                            <option value="ACABADOS">ACABADOS</option>
+                            <option value="ALBAÑILERIA">ALBAÑILERIA</option>
+                            <option value="ARRENDAMIENTO">ARRENDAMIENTO</option>
+                            <option value="CANCELERIA">CANCELERIA</option>
+                            <option value="ELECTRICO">ELECTRICO</option>
+                            <option value="ESTRUCTURA">ESTRUCTURA</option>
+                            <option value="HERRERIA">HERRERIA</option>
+                            <option value="HIDROSANITARIA">HIDROSANITARIA</option>
+                            <option value="HIDROSANITARIO">HIDROSANITARIO</option>
+                            <option value="INDIRECTOS">INDIRECTOS</option>
+                            <option value="NOMINA">NOMINA</option>
+                        </select>
                     </div>
                     <div class="form-group">
                         <label>Familia *</label>
@@ -214,15 +251,44 @@
                     <button class="btn btn-secondary" onclick="limpiarForm()"><i data-lucide="eraser"></i> Limpiar</button>
                 </div>
             </div>
+            </div><!-- /tab-nuevo -->
 
-            <!-- MIS GASTOS ENVIADOS -->
-            <div class="card">
-                <div class="card-title"><i data-lucide="list"></i> Mis gastos enviados</div>
-                <div class="table-wrap">
-                    <table>
-                        <thead><tr><th>Proyecto</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th>Gasto</th><th>Comprob.</th><th>Estatus</th></tr></thead>
-                        <tbody id="tbody-mis-gastos"></tbody>
-                    </table>
+            <!-- ============ TAB GUARDADO ============ -->
+            <div class="tab-content" id="content-guardado">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="save"></i> Gastos guardados / en revisión</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Proyecto</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th>Gasto</th><th>Comprob.</th><th>Estatus</th><th></th></tr></thead>
+                            <tbody id="tbody-guardado"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB ACEPTADO ============ -->
+            <div class="tab-content" id="content-aceptado">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="check-circle"></i> Gastos aceptados</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Proyecto</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th>Gasto</th><th>Comprob.</th><th>Fecha aceptación</th></tr></thead>
+                            <tbody id="tbody-aceptado"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB RECHAZADO ============ -->
+            <div class="tab-content" id="content-rechazado">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="x-circle"></i> Gastos rechazados</div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead><tr><th>Proyecto</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th>Gasto</th><th>Comprob.</th><th>Motivo</th></tr></thead>
+                            <tbody id="tbody-rechazado"></tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </main>
@@ -257,7 +323,7 @@
 
         // ===== Catálogos (mismos que en gastos.html) =====
         const OBRAS = ['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
-        const FAMILIAS = ['MATALBAÑILERIA','EYHARRENDAMIENTO','INDIRECTOS','SINDICATOS','SUBALBAÑILERIA','SUBESTRUCTURA','MATELECTRICO','MATHIDROSANITARIO','SUBHERRERIAS','SUBCANCELERIA','SUBACABADOS','SUBELECTRICO','SUBHIDROSANITARIO','MATACABADOS','MATCARPINTERIA','MAT ESTRUCTURA','MAQUINARIA','EQUIPO','ESTRUCTURA','ALBAÑILERIA','HIDROSANITARIO'];
+        const FAMILIAS = ['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
 
         // ===== Store compartido con Obra =====
         var STORE = 'fyttsa_gastos';
@@ -370,8 +436,8 @@
             };
         }
 
-        function guardarGasto(){ if(!validar()) return; var list=load(); list.push(recolectar('borrador')); save(list); showToast('Borrador guardado'); limpiarForm(); renderMisGastos(); }
-        function enviarRevision(){ if(!validar()) return; var list=load(); list.push(recolectar('pendiente')); save(list); showToast('Gasto enviado a revisión'); limpiarForm(); renderMisGastos(); }
+        function guardarGasto(){ if(!validar()) return; var list=load(); list.push(recolectar('borrador')); save(list); showToast('Borrador guardado'); limpiarForm(); renderTabs(); switchTab('guardado'); }
+        function enviarRevision(){ if(!validar()) return; var list=load(); list.push(recolectar('pendiente')); save(list); showToast('Gasto enviado a revisión'); limpiarForm(); renderTabs(); switchTab('guardado'); }
 
         function limpiarForm(){
             ['g-partida','g-fecha','g-gasto','g-descripcion'].forEach(function(id){ document.getElementById(id).value=''; });
@@ -382,22 +448,56 @@
             setComprobante('factura');
         }
 
-        function renderMisGastos(){
+        function switchTab(tabName){
+            document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});
+            document.querySelectorAll('.tab-content').forEach(function(c){c.classList.remove('active');});
+            var btn=document.querySelector('.tab-btn[data-tab="'+tabName+'"]');
+            var ct=document.getElementById('content-'+tabName);
+            if(btn)btn.classList.add('active');
+            if(ct)ct.classList.add('active');
+            if(window.lucide)lucide.createIcons();
+        }
+
+        function renderTabs(){
             var list = load().filter(function(g){ return g.proveedorId === (localStorage.getItem('usuario')||''); });
-            var tb = document.getElementById('tbody-mis-gastos');
-            if(!list.length){ tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><div>Aún no has enviado gastos.</div></div></td></tr>'; lucide.createIcons(); return; }
             list.sort(function(a,b){ return (b.fechaEnvio||'').localeCompare(a.fechaEnvio||''); });
-            tb.innerHTML = list.map(function(g){
-                var badge = g.estatus==='aceptado' ? '<span class="badge badge-success">Aceptado</span>' :
-                            g.estatus==='rechazado' ? '<span class="badge badge-danger">Rechazado</span>' :
-                            g.estatus==='pendiente' ? '<span class="badge badge-warning">En revisión</span>' :
-                            '<span class="badge" style="background:#e0e7ff;color:#3730a3">Borrador</span>';
-                var extra = g.estatus==='rechazado' && g.motivoRechazo ? '<div class="rechazo-note">Motivo: '+escapeHtml(g.motivoRechazo)+'</div>' :
-                            g.estatus==='aceptado' && g.fechaRevision ? '<div class="rechazo-note" style="color:var(--success)">Aceptado: '+fmtFecha(g.fechaRevision)+'</div>' : '';
-                return '<tr><td>'+escapeHtml(g.proyecto)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>$'+fmtMoney(g.gasto)+'</td><td>'+(g.comprobante.tipo==='factura'?'PDF+XML':'Nota')+'</td><td>'+badge+extra+'</td></tr>';
+            var guardado = list.filter(function(g){return g.estatus==='borrador'||g.estatus==='pendiente';});
+            var aceptado = list.filter(function(g){return g.estatus==='aceptado';});
+            var rechazado = list.filter(function(g){return g.estatus==='rechazado';});
+            setBadge('badge-guardado', guardado.length);
+            setBadge('badge-aceptado', aceptado.length);
+            setBadge('badge-rechazado', rechazado.length);
+            renderLista('tbody-guardado', guardado, 'guardado');
+            renderLista('tbody-aceptado', aceptado, 'aceptado');
+            renderLista('tbody-rechazado', rechazado, 'rechazado');
+        }
+        function setBadge(id,n){ var el=document.getElementById(id); if(el) el.textContent=n; }
+        function badgeFor(estatus){
+            return estatus==='aceptado'?'<span class="badge badge-success">Aceptado</span>':
+                   estatus==='rechazado'?'<span class="badge badge-danger">Rechazado</span>':
+                   estatus==='pendiente'?'<span class="badge badge-warning">En revisión</span>':
+                   '<span class="badge" style="background:#e0e7ff;color:#3730a3">Borrador</span>';
+        }
+        function renderLista(tbodyId, list, modo){
+            var tb=document.getElementById(tbodyId);
+            if(!tb) return;
+            if(!list.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin gastos en esta sección.</div></div></td></tr>'; lucide.createIcons(); return; }
+            tb.innerHTML=list.map(function(g){
+                var comp=g.comprobante?(g.comprobante.tipo==='factura'?'PDF+XML':'Nota'):'—';
+                if(modo==='aceptado'){
+                    return '<tr><td>'+escapeHtml(g.proyecto)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>$'+fmtMoney(g.gasto)+'</td><td>'+comp+'</td><td>'+fmtFecha(g.fechaRevision)+'</td></tr>';
+                }
+                if(modo==='rechazado'){
+                    return '<tr><td>'+escapeHtml(g.proyecto)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>$'+fmtMoney(g.gasto)+'</td><td>'+comp+'</td><td><div class="rechazo-note">'+escapeHtml(g.motivoRechazo||'—')+'</div></td></tr>';
+                }
+                var accion='<button onclick="reenviarGasto(\''+g.id+'\')" style="padding:5px 10px;border-radius:8px;border:1px solid var(--border-color);background:white;cursor:pointer;font-size:11px;font-weight:600"><i data-lucide="send"></i> Reenviar</button> '+
+                           '<button onclick="eliminarGasto(\''+g.id+'\')" style="padding:5px 10px;border-radius:8px;border:1px solid var(--border-color);background:#fee2e2;color:#991b1b;cursor:pointer;font-size:11px;font-weight:600"><i data-lucide="trash-2"></i></button>';
+                return '<tr><td>'+escapeHtml(g.proyecto)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>$'+fmtMoney(g.gasto)+'</td><td>'+comp+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+accion+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
+        function reenviarGasto(id){ var l=load(); var g=l.find(function(x){return x.id===id;}); if(!g)return; g.estatus='pendiente'; g.fechaEnvio=new Date().toISOString(); save(l); showToast('Reenviado a revisión'); renderTabs(); }
+        function eliminarGasto(id){ var l=load().filter(function(x){return x.id!==id;}); save(l); showToast('Gasto eliminado'); renderTabs(); }
         function escapeHtml(s){ if(s===null||s===undefined) return ''; return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
         function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
         function fmtFecha(f){ if(!f) return ''; var d=new Date(f); if(isNaN(d)) return f; return d.toLocaleDateString('es-MX'); }
@@ -416,7 +516,9 @@
             }).catch(function(e){ console.error('Error cargando menú:', e); });
             var tg = document.getElementById('toggle-menu'); if(tg) tg.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
             bindFile('g-pdf','g-pdf-info',false); bindFile('g-xml','g-xml-info',false); bindFile('g-nota','g-nota-info',true);
-            renderEvidencia(); renderMisGastos();
+            // Tabs: registrar clicks
+            document.querySelectorAll('.tab-btn').forEach(function(btn){ btn.addEventListener('click', function(){ switchTab(btn.getAttribute('data-tab')); }); });
+            renderEvidencia(); renderTabs();
         });
     </script>
 </body>
