@@ -141,7 +141,7 @@
                     <label style="font-size:12px;font-weight:600;color:var(--text-muted)">Obra:</label>
                     <select id="f-obra" onchange="alCambiarObra()"><option value="">— Selecciona una obra —</option></select>
                     <label style="font-size:12px;font-weight:600;color:var(--text-muted)">Importe total:</label>
-                    <input type="text" inputmode="decimal" class="imp readonly" id="imp-input" readonly placeholder="0.00">
+                    <input type="text" inputmode="decimal" class="imp readonly" id="imp-input" readonly placeholder="0.00" onfocus="moneyFocus(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this)">
                     <button class="btn btn-secondary" id="btn-editar" onclick="editarImporte()"><i data-lucide="pencil"></i> Editar</button>
                     <button class="btn" id="btn-guardar" onclick="guardarImporte()"><i data-lucide="save"></i> Guardar</button>
                 </div>
@@ -183,7 +183,7 @@
                         <input type="date" id="fg-hasta" onchange="renderTodo()" title="Fecha hasta">
                         <input type="text" id="fg-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fg')"><i data-lucide="x"></i> Limpiar</button>
-                        <button class="btn btn-secondary" style="padding:8px 12px" onclick="subirCSVGastado()" title="Subir gastos desde Excel (CSV UTF-8: proyecto,actividad,tipo,partida,familia,descripción,fecha,gasto)"><i data-lucide="file-up"></i> CSV</button>
+                        <button class="btn" style="padding:8px 12px" onclick="subirCSVGastado()" title="Subir gastos desde Excel (CSV UTF-8: proyecto,actividad,tipo,partida,familia,descripción,fecha,gasto)"><i data-lucide="file-up"></i> CSV</button>
                         <input type="file" id="fg-csv" accept=".csv,text/csv" style="display:none" onchange="importarCSVGastado(this)">
                         <button class="btn btn-danger" style="padding:8px 12px" onclick="eliminarTodoGastado()"><i data-lucide="trash-2"></i> Eliminar todo</button>
                     </div>
@@ -281,6 +281,24 @@
         function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
         function fmtFechaHora(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX')+' '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}); }
         function parseNum(s){ return parseFloat(String(s).replace(/[^0-9.-]/g,''))||0; }
+        // ===== Importes en vivo: al enfocar borra el 0.00 y mientras se escribe pone las comas de miles =====
+        function moneyFocus(el){
+            var n=parseFloat(String(el.value).replace(/,/g,''));
+            if(!el.value || !n) el.value='';
+        }
+        function moneyTyping(el){
+            var v=el.value;
+            var neg=v.indexOf('-')===0?'-':'';
+            var digits=v.replace(/[^0-9.]/g,'');
+            var dot=digits.indexOf('.');
+            var intPart=dot>=0?digits.slice(0,dot):digits;
+            var decPart=dot>=0?digits.slice(dot+1).replace(/[^0-9]/g,''):'';
+            intPart=intPart.replace(/^0+(?=\d)/,''); // ceros a la izquierda
+            decPart=decPart.slice(0,2);              // máx. 2 decimales
+            var out=neg+intPart.replace(/\B(?=(\d{3})+(?!\d))/g,',')+(dot>=0?'.'+decPart:'');
+            if(out!==v) el.value=out;
+        }
+        function moneyBlur(el){ el.value=fmtMoney(parseNum(el.value)); }
         function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
         var OBRA_SEL='';
@@ -367,7 +385,7 @@
                 var m=meta[f];
                 if(m&&m.fecha){ if(!ultEd||m.fecha>ultEd) ultEd=m.fecha; }
                 return '<tr><td class="partida">'+f+'</td>'+
-                    '<td class="money"><input type="text" inputmode="decimal" class="ef" value="'+fmtMoney(proy)+'" onchange="guardarProy(\''+f+'\',this.value)"></td>'+
+                    '<td class="money"><input type="text" inputmode="decimal" class="ef" value="'+fmtMoney(proy)+'" onfocus="moneyFocus(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this)" onchange="guardarProy(\''+f+'\',this.value)"></td>'+
                     '<td class="money">'+pct(proy)+'</td>'+
                     '<td class="money">$'+fmtMoney(ero)+'</td>'+
                     '<td class="money">'+pct(ero)+'</td>'+
@@ -377,7 +395,7 @@
             }).join('');
             var td=tP-tE;
             html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">$'+fmtMoney(tP)+'</td><td class="money">'+pct(tP)+'</td><td class="money">$'+fmtMoney(tE)+'</td><td class="money">'+pct(tE)+'</td><td class="money '+(td<0?'neg':'pos')+'">'+(td<0?'-':'')+'$'+fmtMoney(Math.abs(td))+'</td><td class="accion"></td><td class="editado">'+(ultEd?fmtFechaHora(ultEd):'—')+'</td></tr>';
-            document.getElementById('sum-var').textContent='Total: $'+fmtMoney(tP);
+            document.getElementById('sum-var').textContent='Total proyectado: $'+fmtMoney(tP);
             document.getElementById('tbody-var').innerHTML=html;
         }
 
@@ -568,7 +586,7 @@
                 '<div class="form-group"><label>Familia</label><select class="form-select" id="ed-familia">'+optsSel(FAMILIAS,g.familia)+'</select></div>'+
                 '<div class="form-group"><label>Estatus</label><select class="form-select" id="ed-estatus">'+optsSel(['pendiente','aceptado','rechazado','borrador'],g.estatus)+'</select></div>'+
                 '<div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="ed-fecha" value="'+escapeHtml(g.fecha||'')+'"></div>'+
-                '<div class="form-group"><label>Gasto (importe)</label><input type="text" inputmode="decimal" class="form-input" id="ed-gasto" value="'+fmtMoney(g.gasto||0)+'"></div>'+
+                '<div class="form-group"><label>Gasto (importe)</label><input type="text" inputmode="decimal" class="form-input" id="ed-gasto" value="'+fmtMoney(g.gasto||0)+'" onfocus="moneyFocus(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this)"></div>'+
                 '<div class="form-group full"><label>Descripción</label><input type="text" class="form-input" id="ed-descripcion" value="'+escapeHtml(g.descripcion||'')+'"></div>'+
                 '</div>'+
                 '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
@@ -639,7 +657,7 @@
                 '<div class="form-group"><label>Proyecto</label><select class="form-select" id="ed-ing-proyecto">'+optsSel(OBRAS,i.proyecto)+'</select></div>'+
                 '<div class="form-group"><label>Tipo</label><select class="form-select" id="ed-ing-tipo">'+tipoOpts+'</select></div>'+
                 '<div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="ed-ing-fecha" value="'+escapeHtml(i.fecha||'')+'"></div>'+
-                '<div class="form-group"><label>Importe</label><input type="text" inputmode="decimal" class="form-input" id="ed-ing-importe" value="'+fmtMoney(i.importe||0)+'"></div>'+
+                '<div class="form-group"><label>Importe</label><input type="text" inputmode="decimal" class="form-input" id="ed-ing-importe" value="'+fmtMoney(i.importe||0)+'" onfocus="moneyFocus(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this)"></div>'+
                 '<div class="form-group"><label>Estatus</label><select class="form-select" id="ed-ing-estatus">'+optsSel(['aceptado','rechazado','pendiente'],(i.estatus||'aceptado'))+'</select></div>'+
                 '<div class="form-group full"><label>Descripción</label><input type="text" class="form-input" id="ed-ing-desc" value="'+escapeHtml(i.descripcion||'')+'"></div>'+
                 '</div>'+
@@ -751,7 +769,7 @@
             h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box" style="max-width:420px">'+
                 '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar proyectado</div>'+
                 '<p style="font-size:13px;color:var(--text-main);margin-bottom:12px">Familia: <b>'+escapeHtml(fam)+'</b></p>'+
-                '<div class="form-group"><label>Importe proyectado</label><input type="text" inputmode="decimal" class="form-input" id="ed-proy-val" value="'+fmtMoney(proy)+'" style="max-width:240px"></div>'+
+                '<div class="form-group"><label>Importe proyectado</label><input type="text" inputmode="decimal" class="form-input" id="ed-proy-val" value="'+fmtMoney(proy)+'" style="max-width:240px" onfocus="moneyFocus(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this)"></div>'+
                 '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
                 '<button class="btn" id="btn-guardar-proy"><i data-lucide="save"></i> Guardar</button></div></div></div>';
             document.getElementById('btn-guardar-proy').addEventListener('click',function(){
@@ -967,6 +985,8 @@
             if(!OBRA_SEL){ showToast('Selecciona una obra'); return; }
             var p=loadProyectados(); if(!p[OBRA_SEL])p[OBRA_SEL]={};
             var val=parseNum(rawVal);
+            var prev=+(p[OBRA_SEL][fam]||0);
+            if(prev===val) return; // sin cambios: no guarda ni registra fecha de edición
             if(!val) delete p[OBRA_SEL][fam]; else p[OBRA_SEL][fam]=val;
             saveProyectados(p);
             var m=loadProyMeta(); if(!m[OBRA_SEL])m[OBRA_SEL]={};
