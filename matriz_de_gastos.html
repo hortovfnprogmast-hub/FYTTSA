@@ -95,9 +95,16 @@
                 <div class="card-title"><i data-lucide="upload-cloud"></i> Importar gastos desde Excel (CSV UTF-8)</div>
                 <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">Sube las horas/gastos que ya llevas adelantados en Excel. Formato <strong>CSV UTF-8 (delimitado por comas)</strong> con columnas: proyecto, actividad, tipo, partida, familia, descripción, fecha, gasto.</p>
                 <div class="csv-bar">
-                    <input type="file" id="csv-file" accept=".csv,text/csv" style="font-size:13px;">
-                    <button class="btn-act" id="btn-import-csv"><i data-lucide="file-up"></i> Importar CSV</button>
+                    <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none;">
+                    <button class="btn-act" id="btn-seleccionar-csv"><i data-lucide="file-up"></i> Seleccionar archivo CSV</button>
+                    <span id="csv-file-name" style="font-size:12px; color:var(--text-muted); font-weight:600;">Sin archivo seleccionado</span>
+                    <span style="width:1px; height:24px; background:var(--border-color);"></span>
+                    <label for="csv-obra" style="font-size:12px; font-weight:700; color:var(--text-muted);">Obra destino:</label>
+                    <select id="csv-obra" style="padding:8px 12px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:white;"><option value="">(Selecciona obra)</option></select>
+                    <button class="btn-act" id="btn-import-csv"><i data-lucide="upload"></i> Importar CSV</button>
                     <button class="btn-act" id="btn-descargar-plantilla"><i data-lucide="download"></i> Descargar plantilla</button>
+                    <span style="width:1px; height:24px; background:var(--border-color);"></span>
+                    <button class="btn-act" id="btn-eliminar-obra" style="background:#fee2e2; color:#991b1b; border:1px solid #fecaca;"><i data-lucide="trash-2"></i> Eliminar registros de la obra</button>
                     <span id="csv-result" style="font-size:12px; font-weight:600;"></span>
                 </div>
             </div>
@@ -211,6 +218,7 @@
                     } else {
                         acciones='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
                     }
+                    acciones+=' <button class="btn-mini no" onclick="eliminarGasto(\''+g.id+'\')" title="Eliminar registro"><i data-lucide="trash-2"></i></button>';
                     var extra = g.estatus==='rechazado' && g.motivoRechazo ? '<div style="font-size:10px;color:var(--danger);font-style:italic;margin-top:3px;">'+escapeHtml(g.motivoRechazo)+'</div>' :
                                 g.estatus==='aceptado' && g.fechaRevision ? '<div style="font-size:10px;color:var(--success);margin-top:3px;">'+fmtFecha(g.fechaRevision)+'</div>' : '';
                     rows+='<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.proyecto)+'</td><td>'+escapeHtml(g.actividad)+'</td><td>'+escapeHtml(g.tipo)+'</td><td>'+escapeHtml(g.partida)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="money acum">$'+fmtMoney(acum)+'</td><td>'+comp+'</td><td>'+evBtn+'</td><td>'+badgeFor(g.estatus)+extra+'</td><td style="white-space:nowrap">'+acciones+'</td></tr>';
@@ -309,6 +317,8 @@
         function importarCSV(){
             var input=document.getElementById('csv-file'); var file=input.files[0];
             var res=document.getElementById('csv-result');
+            var obraDest=document.getElementById('csv-obra').value;
+            if(!obraDest){ res.style.color='var(--danger)'; res.textContent='Selecciona la obra destino del CSV'; return; }
             if(!file){ res.style.color='var(--danger)'; res.textContent='Selecciona un archivo CSV'; return; }
             var reader=new FileReader();
             reader.onload=function(){
@@ -316,14 +326,14 @@
                     var rows=parseCSV(reader.result);
                     if(rows.length<2){ res.style.color='var(--danger)'; res.textContent='CSV vacío o sin datos'; return; }
                     var header=rows[0].map(function(h){return h.toLowerCase();});
-                    var idx={proyecto:-1,actividad:-1,tipo:-1,partida:-1,familia:-1,descripcion:-1,fecha:-1,gasto:-1};
+                    var idx={actividad:-1,tipo:-1,partida:-1,familia:-1,descripcion:-1,fecha:-1,gasto:-1};
                     Object.keys(idx).forEach(function(k){ idx[k]=header.indexOf(k); });
                     var list=loadGastos(); var importados=0;
                     for(var r=1;r<rows.length;r++){
                         var row=rows[r]; if(row.length<2) continue;
                         list.push({
                             id:uid(),
-                            proyecto: idx.proyecto>=0? row[idx.proyecto] : OBRAS[0],
+                            proyecto: obraDest,
                             actividad: idx.actividad>=0? row[idx.actividad] : 'CD',
                             tipo: idx.tipo>=0? row[idx.tipo] : 'MAT',
                             partida: idx.partida>=0? row[idx.partida] : '',
@@ -338,11 +348,33 @@
                         importados++;
                     }
                     saveGastos(list);
-                    res.style.color='var(--success)'; res.textContent='✓ '+importados+' gastos importados y aceptados';
-                    input.value=''; render();
+                    res.style.color='var(--success)'; res.textContent='✓ '+importados+' gastos importados a "'+obraDest+'"';
+                    input.value=''; var fn=document.getElementById('csv-file-name'); if(fn) fn.textContent='Sin archivo seleccionado';
+                    // refrescar filtro de obra para reflejar la importada
+                    var fo=document.getElementById('f-obra'); if(fo) fo.value=obraDest;
+                    render();
                 }catch(e){ res.style.color='var(--danger)'; res.textContent='Error al leer CSV: '+e.message; }
             };
             reader.readAsText(file,'UTF-8');
+        }
+        // ===== Eliminar registros (store compartido fyttsa_gastos: matriz + proveedor_gastos) =====
+        function eliminarGasto(id){
+            if(!confirm('¿Eliminar este gasto? Se quitará de la matriz y de los gastos del proveedor.')) return;
+            var list=loadGastos().filter(function(x){return x.id!==id;});
+            saveGastos(list); render(); showToast('Registro eliminado');
+        }
+        function eliminarObra(){
+            var obra=document.getElementById('csv-obra').value;
+            var res=document.getElementById('csv-result');
+            if(!obra){ res.style.color='var(--danger)'; res.textContent='Selecciona la obra cuyos registros vas a eliminar'; return; }
+            var list=loadGastos();
+            var n=list.filter(function(g){return g.proyecto===obra;}).length;
+            if(n===0){ res.style.color='var(--warning)'; res.textContent='No hay registros de "'+obra+'"'; return; }
+            if(!confirm('¿Eliminar los '+n+' registros de "'+obra+'"? Esta acción no se puede deshacer.')) return;
+            var restantes=list.filter(function(g){return g.proyecto!==obra;});
+            saveGastos(restantes);
+            res.style.color='var(--success)'; res.textContent='✓ '+n+' registros de "'+obra+'" eliminados';
+            render(); showToast(n+' registros eliminados de '+obra);
         }
         function descargarPlantilla(){
             var csv='proyecto,actividad,tipo,partida,familia,descripcion,fecha,gasto\n';
@@ -359,8 +391,14 @@
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             document.getElementById('f-obra').innerHTML='<option value="">(Todas las obras)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
             document.getElementById('f-familia').innerHTML='<option value="">(Todas las familias)</option>'+FAMILIAS.map(function(f){return '<option>'+f+'</option>';}).join('');
+            document.getElementById('csv-obra').innerHTML='<option value="">(Selecciona obra)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            // Botón estilizado "Seleccionar archivo" -> dispara el input oculto
+            var bs=document.getElementById('btn-seleccionar-csv'); var cf=document.getElementById('csv-file'); var fn=document.getElementById('csv-file-name');
+            if(bs&&cf) bs.addEventListener('click', function(){ cf.click(); });
+            if(cf) cf.addEventListener('change', function(){ fn.textContent = cf.files && cf.files[0] ? cf.files[0].name : 'Sin archivo seleccionado'; document.getElementById('csv-result').textContent=''; });
             var bi=document.getElementById('btn-import-csv'); if(bi) bi.addEventListener('click', importarCSV);
             var bd=document.getElementById('btn-descargar-plantilla'); if(bd) bd.addEventListener('click', descargarPlantilla);
+            var be=document.getElementById('btn-eliminar-obra'); if(be) be.addEventListener('click', eliminarObra);
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-matriz-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
             render();
