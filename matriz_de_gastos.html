@@ -305,6 +305,7 @@
 
         // ===== Importar CSV UTF-8 =====
         function parseCSV(text){
+            if(text && text.charCodeAt(0)===0xFEFF) text=text.slice(1); // quitar BOM UTF-8
             var rows=[]; var lines=text.replace(/\r\n/g,'\n').split('\n');
             for(var i=0;i<lines.length;i++){
                 var line=lines[i]; if(!line.trim()) continue;
@@ -313,6 +314,20 @@
                 cells.push(cur); rows.push(cells.map(function(c){return c.trim();}));
             }
             return rows;
+        }
+        // Normaliza un encabezado: minúsculas, sin tildes, sin espacios sobrantes.
+        function normHeader(h){ return String(h).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+        // Convierte fecha en cualquier formato común a ISO AAAA-MM-DD (asume DD/MM/AAAA en formato latino).
+        function parseFechaCSV(s){
+            function pad(n){ n=String(n); return n.length<2?'0'+n:n; }
+            if(!s) return new Date().toISOString().slice(0,10);
+            s=String(s).trim();
+            var m;
+            if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);          // AAAA-MM-DD
+            if(m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/)) return m[3]+'-'+pad(m[2])+'-'+pad(m[1]); // DD/MM/AAAA
+            if(m=s.match(/^(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})$/)) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]); // AAAA/MM/DD
+            var d=new Date(s); if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
+            return s;
         }
         function importarCSV(){
             var input=document.getElementById('csv-file'); var file=input.files[0];
@@ -325,9 +340,22 @@
                 try{
                     var rows=parseCSV(reader.result);
                     if(rows.length<2){ res.style.color='var(--danger)'; res.textContent='CSV vacío o sin datos'; return; }
-                    var header=rows[0].map(function(h){return h.toLowerCase();});
-                    var idx={actividad:-1,tipo:-1,partida:-1,familia:-1,descripcion:-1,fecha:-1,gasto:-1};
-                    Object.keys(idx).forEach(function(k){ idx[k]=header.indexOf(k); });
+                    var header=rows[0].map(normHeader);
+                    // busca la primera columna cuyo encabezado coincida exactamente, y si no, que empiece con alguno de los sinónimos
+                    function findCol(cands){
+                        for(var c=0;c<cands.length;c++){ var e=header.indexOf(cands[c]); if(e>=0) return e; }
+                        for(var c=0;c<cands.length;c++){ for(var h=0;h<header.length;h++){ if(header[h]===cands[c]||header[h].indexOf(cands[c])===0) return h; } }
+                        return -1;
+                    }
+                    var idx={
+                        actividad:findCol(['actividad']),
+                        tipo:findCol(['tipo']),
+                        partida:findCol(['partida']),
+                        familia:findCol(['familia']),
+                        descripcion:findCol(['descripcion','description','concepto','detalle','descripcion del gasto']),
+                        fecha:findCol(['fecha','date','fch']),
+                        gasto:findCol(['gasto','gastado','importe','monto','total','costo','valor'])
+                    };
                     var list=loadGastos(); var importados=0;
                     for(var r=1;r<rows.length;r++){
                         var row=rows[r]; if(row.length<2) continue;
@@ -339,7 +367,7 @@
                             partida: idx.partida>=0? row[idx.partida] : '',
                             familia: idx.familia>=0? row[idx.familia] : '',
                             descripcion: idx.descripcion>=0? row[idx.descripcion] : '',
-                            fecha: idx.fecha>=0? row[idx.fecha] : new Date().toISOString().slice(0,10),
+                            fecha: idx.fecha>=0? parseFechaCSV(row[idx.fecha]) : new Date().toISOString().slice(0,10),
                             gasto: idx.gasto>=0? parseFloat(String(row[idx.gasto]).replace(/[^0-9.-]/g,''))||0 : 0,
                             comprobante:{tipo:'nota'}, evidencia:[],
                             proveedor:'Importación CSV', proveedorId:localStorage.getItem('usuario')||'',
