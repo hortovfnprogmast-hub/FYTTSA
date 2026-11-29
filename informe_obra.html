@@ -46,6 +46,12 @@
         .btn:hover{opacity:.9}
         .btn.btn-secondary{background:#fff;color:var(--text-main);border:1px solid var(--border-color)}
         .btn.btn-warning{background:var(--warning)}
+        .btn.btn-danger{background:var(--danger)}
+        .btn-mini{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid var(--border-color);background:#fff;color:var(--text-main);font-family:inherit}
+        .btn-mini i{width:13px;height:13px}
+        .btn-mini.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
+        .btn-mini.no{background:#fee2e2;color:#991b1b;border-color:#fecaca}
+        .btn-mini:hover{opacity:.85}
         .btn i{width:16px;height:16px}
         .edicion-info{font-size:11.5px;color:var(--text-muted);width:100%;margin-top:4px}
         .edicion-info b{color:var(--text-main)}
@@ -153,12 +159,12 @@
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('gastado')"><i data-lucide="plus"></i> Nuevo gasto</button>
                 <div class="card">
                     <div class="card-title"><i data-lucide="receipt"></i> Lo gastado <span style="margin-left:auto;font-size:13px;color:var(--text-main)" id="sum-gastado"></span></div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th class="money">Gasto</th><th>Estatus</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('cobrado')"><i data-lucide="plus"></i> Nuevo ingreso</button>
                 <div class="card">
                     <div class="card-title"><i data-lucide="trending-up"></i> Lo cobrado <span style="margin-left:auto;font-size:13px;color:var(--text-main)" id="sum-cobrado"></span></div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
                 </div>
             </div>
 
@@ -199,6 +205,7 @@
         </main>
     </div>
 
+    <div id="modal-host"></div>
     <div class="toast" id="toast"></div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -236,12 +243,14 @@
 
         function getDatos(){
             var obra=OBRA_SEL;
-            var gastos=loadGastos().filter(function(g){return g.estatus==='aceptado';});
-            var ingresos=loadIngresos();
+            var gastosAll=loadGastos();
+            var ingresosAll=loadIngresos();
             if(obra){
-                gastos=gastos.filter(function(g){return g.proyecto===obra;});
-                ingresos=ingresos.filter(function(i){return i.proyecto===obra;});
+                gastosAll=gastosAll.filter(function(g){return g.proyecto===obra;});
+                ingresosAll=ingresosAll.filter(function(i){return i.proyecto===obra;});
             }
+            var gastos=gastosAll.filter(function(g){return g.estatus==='aceptado';});
+            var ingresos=ingresosAll.filter(function(i){return (i.estatus||'aceptado')==='aceptado';});
             var gastadoTotal=gastos.reduce(function(s,g){return s+(g.gasto||0);},0);
             var cobradoTotal=ingresos.reduce(function(s,i){return s+(i.importe||0);},0);
             var eroMap={}; FAMILIAS.forEach(function(f){eroMap[f]=0;});
@@ -249,7 +258,7 @@
             var meta=loadImportesObras()[obra]||{};
             var importe=meta.importe||0;
             var proyMap=(loadProyectados()[obra]||{});
-            return {obra:obra, gastos:gastos, ingresos:ingresos, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:proyMap, importe:importe, meta:meta};
+            return {obra:obra, gastos:gastos, ingresos:ingresos, gastosAll:gastosAll, ingresosAll:ingresosAll, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:proyMap, importe:importe, meta:meta};
         }
 
         function renderObraSelector(){
@@ -298,7 +307,7 @@
         function renderVariacion(d){
             var e4=d.importe;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
-            var rows=FAMILIAS.slice();
+            var rows=FAMILIAS.slice().reverse();
             Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
             var tP=0,tE=0;
             var html=rows.map(function(f){
@@ -334,21 +343,42 @@
         function badgeFor(e){ e=e||'pendiente'; var cls=e==='aceptado'?'aceptado':(e==='rechazado'?'rechazado':'pendiente'); var lbl=e.charAt(0).toUpperCase()+e.slice(1); return '<span class="badge '+cls+'">'+lbl+'</span>'; }
 
         function renderGastadoCompact(d){
-            var list=d.gastos.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
-            document.getElementById('sum-gastado').textContent='Total: $'+fmtMoney(d.gastado)+' · '+list.length+' gastos';
-            if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="6" class="empty-state">Sin gastos aceptados para esta obra.</td></tr>'; return; }
+            var list=d.gastosAll.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            var nAce=list.filter(function(g){return g.estatus==='aceptado';}).length;
+            document.getElementById('sum-gastado').textContent='Total: $'+fmtMoney(d.gastado)+' · '+nAce+' aceptados';
+            if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="7" class="empty-state">Sin gastos para esta obra.</td></tr>'; return; }
             document.getElementById('tbody-gastado-c').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td></tr>';
+                var acc='';
+                if(g.estatus==='pendiente'||g.estatus==='borrador'){
+                    acc='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
+                        '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                } else {
+                    acc='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')" title="Volver a revisar"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
+                }
+                acc+=' <button class="btn-mini" onclick="editarGasto(\''+g.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
+                acc+=' <button class="btn-mini no" onclick="eliminarGasto(\''+g.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
+                return '<tr><td>'+(i+1)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
             }).join('');
+            lucide.createIcons();
         }
         function renderCobradoCompact(d){
-            var list=d.ingresos.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
-            var totImp=list.reduce(function(s,i){return s+(i.importe||0);},0);
-            document.getElementById('sum-cobrado').textContent='Total: $'+fmtMoney(totImp)+' · '+list.length+' cobros';
-            if(!list.length){ document.getElementById('tbody-cobrado-c').innerHTML='<tr><td colspan="5" class="empty-state">Sin cobros para esta obra.</td></tr>'; return; }
+            var list=d.ingresosAll.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            var nAce=list.filter(function(i){return (i.estatus||'aceptado')==='aceptado';}).length;
+            document.getElementById('sum-cobrado').textContent='Total: $'+fmtMoney(d.cobrado)+' · '+nAce+' aceptados';
+            if(!list.length){ document.getElementById('tbody-cobrado-c').innerHTML='<tr><td colspan="7" class="empty-state">Sin cobros para esta obra.</td></tr>'; return; }
             document.getElementById('tbody-cobrado-c').innerHTML=list.map(function(i,idx){
-                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td></tr>';
+                var est=i.estatus||'aceptado';
+                var acc='';
+                if(est==='aceptado'){
+                    acc='<button class="btn-mini no" onclick="abrirRechazoIngreso(\''+i.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                } else {
+                    acc='<button class="btn-mini ok" onclick="aceptarIngreso(\''+i.id+'\')"><i data-lucide="check"></i> Aceptar</button>';
+                }
+                acc+=' <button class="btn-mini" onclick="editarIngreso(\''+i.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
+                acc+=' <button class="btn-mini no" onclick="eliminarIngreso(\''+i.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
+                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td><td>'+badgeFor(est)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
             }).join('');
+            lucide.createIcons();
         }
 
         function renderCobradoTab(d){
@@ -424,6 +454,174 @@
                     scales:{y:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}},grid:{color:'#eef2f7'}},x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,minRotation:30}}},
                     plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11},padding:10}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}},datalabels:{display:false}}}
                 ,plugins:[window.ChartDataLabels]});
+        }
+
+        // ===== Acciones sobre gastos y cobros (revisar estatus, editar, eliminar) =====
+        var PARTIDAS=['ACABADOS','ALBAÑILERIA','ARRENDAMIENTO','CANCELERIA','ELECTRICO','ESTRUCTURA','HERRERIA','HIDROSANITARIA','HIDROSANITARIO','INDIRECTOS','NOMINA'];
+        var TIPOS=['EYH','IND','MAT','MOO','SIN SINDICATO','SUB'];
+        var ACTIVIDADES=['CD','CI','CC'];
+        var TIPOS_ING=[['anticipo','Anticipo (50%)'],['segundo pago','Segundo pago (30%)'],['finiquito','Finiquito']];
+
+        function cerrarModal(){ var h=document.getElementById('modal-host'); if(h)h.innerHTML=''; }
+        function confirmarModal(titulo,mensaje,advertencia,cb){
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="alert-triangle" style="width:18px;height:18px;color:var(--danger)"></i> '+titulo+'</div>'+
+                '<p style="font-size:13px;color:var(--text-main)">'+mensaje+'</p>'+
+                (advertencia?'<p style="font-size:12px;color:var(--danger);font-weight:700">'+advertencia+'</p>':'')+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
+                '<button class="btn btn-danger" id="btn-conf"><i data-lucide="trash-2"></i> Confirmar</button></div></div></div>';
+            document.getElementById('btn-conf').addEventListener('click',function(){ cerrarModal(); cb(); });
+            lucide.createIcons();
+        }
+        function optsSel(arr,val){ return arr.map(function(o){return '<option'+(o===val?' selected':'')+'>'+escapeHtml(o)+'</option>';}).join(''); }
+
+        function aceptarGasto(id){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='aceptado'; g.fechaRevision=new Date().toISOString(); g.motivoRechazo=null;
+            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            showToast('Gasto aceptado'); renderTodo();
+        }
+        function abrirRechazo(id){
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="x" style="width:18px;height:18px;color:var(--danger)"></i> Rechazar gasto</div>'+
+                '<p style="font-size:13px;color:var(--text-main)">Indica el motivo del rechazo.</p>'+
+                '<textarea id="motivo-rechazo" style="width:100%;min-height:90px;padding:10px;border:1px solid var(--border-color);border-radius:10px;font-family:inherit;font-size:13px;box-sizing:border-box" placeholder="Ej. Falta evidencia, importe no coincide..."></textarea>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>'+
+                '<button class="btn btn-danger" id="btn-conf-rechazo"><i data-lucide="x"></i> Confirmar rechazo</button></div></div></div>';
+            document.getElementById('btn-conf-rechazo').addEventListener('click',function(){
+                var motivo=document.getElementById('motivo-rechazo').value.trim();
+                if(!motivo){ showToast('Captura el motivo del rechazo'); return; }
+                rechazarGasto(id,motivo); cerrarModal();
+            });
+            lucide.createIcons();
+        }
+        function rechazarGasto(id,motivo){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='rechazado'; g.motivoRechazo=motivo; g.fechaRevision=new Date().toISOString();
+            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            showToast('Gasto rechazado'); renderTodo();
+        }
+        function reabrirGasto(id){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.estatus='pendiente'; g.fechaRevision=null; g.motivoRechazo=null;
+            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            showToast('Gasto reabierto para revisión'); renderTodo();
+        }
+        function editarGasto(id){
+            var g=loadGastos().find(function(x){return x.id===id;}); if(!g)return;
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar gasto</div>'+
+                '<div class="form-grid" style="margin-top:0">'+
+                '<div class="form-group"><label>Proyecto</label><select class="form-select" id="ed-proyecto">'+optsSel(OBRAS,g.proyecto)+'</select></div>'+
+                '<div class="form-group"><label>Actividad</label><select class="form-select" id="ed-actividad">'+optsSel(ACTIVIDADES,g.actividad)+'</select></div>'+
+                '<div class="form-group"><label>Tipo</label><select class="form-select" id="ed-tipo">'+optsSel(TIPOS,g.tipo)+'</select></div>'+
+                '<div class="form-group"><label>Partida</label><select class="form-select" id="ed-partida">'+optsSel(PARTIDAS,g.partida)+'</select></div>'+
+                '<div class="form-group"><label>Familia</label><select class="form-select" id="ed-familia">'+optsSel(FAMILIAS,g.familia)+'</select></div>'+
+                '<div class="form-group"><label>Estatus</label><select class="form-select" id="ed-estatus">'+optsSel(['pendiente','aceptado','rechazado','borrador'],g.estatus)+'</select></div>'+
+                '<div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="ed-fecha" value="'+escapeHtml(g.fecha||'')+'"></div>'+
+                '<div class="form-group"><label>Gasto (importe)</label><input type="text" inputmode="decimal" class="form-input" id="ed-gasto" value="'+fmtMoney(g.gasto||0)+'"></div>'+
+                '<div class="form-group full"><label>Descripción</label><input type="text" class="form-input" id="ed-descripcion" value="'+escapeHtml(g.descripcion||'')+'"></div>'+
+                '</div>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
+                '<button class="btn" id="btn-guardar-ed"><i data-lucide="save"></i> Guardar</button></div></div></div>';
+            document.getElementById('btn-guardar-ed').addEventListener('click',function(){ guardarEdicionGasto(id); });
+            lucide.createIcons();
+        }
+        function guardarEdicionGasto(id){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.proyecto=document.getElementById('ed-proyecto').value;
+            g.actividad=document.getElementById('ed-actividad').value;
+            g.tipo=document.getElementById('ed-tipo').value;
+            g.partida=document.getElementById('ed-partida').value;
+            g.familia=document.getElementById('ed-familia').value;
+            g.estatus=document.getElementById('ed-estatus').value;
+            g.fecha=document.getElementById('ed-fecha').value;
+            g.gasto=parseNum(document.getElementById('ed-gasto').value);
+            g.descripcion=document.getElementById('ed-descripcion').value.trim();
+            if(!g.proyecto||!g.fecha||!g.gasto||g.gasto<=0||!g.descripcion){ showToast('Completa los campos obligatorios'); return; }
+            if(g.estatus==='aceptado'&&!g.fechaRevision) g.fechaRevision=new Date().toISOString();
+            if(g.estatus!=='rechazado') g.motivoRechazo=null;
+            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            cerrarModal(); showToast('Gasto actualizado'); renderTodo();
+        }
+        function eliminarGasto(id){
+            var g=loadGastos().find(function(x){return x.id===id;}); if(!g)return;
+            confirmarModal('Eliminar gasto','¿Eliminar el gasto «'+escapeHtml(g.descripcion||g.id)+'» de $'+fmtMoney(g.gasto)+'?','Esta acción no se puede deshacer.',function(){
+                var list=loadGastos().filter(function(x){return x.id!==id;});
+                localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                showToast('Gasto eliminado'); renderTodo();
+            });
+        }
+
+        function aceptarIngreso(id){
+            var list=loadIngresos(); var i=list.find(function(x){return x.id===id;}); if(!i)return;
+            i.estatus='aceptado'; i.motivoRechazo=null; i.fechaRevision=new Date().toISOString();
+            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            showToast('Cobro aceptado'); renderTodo();
+        }
+        function abrirRechazoIngreso(id){
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="x" style="width:18px;height:18px;color:var(--danger)"></i> Rechazar cobro</div>'+
+                '<p style="font-size:13px;color:var(--text-main)">Indica el motivo del rechazo.</p>'+
+                '<textarea id="motivo-rechazo-ing" style="width:100%;min-height:90px;padding:10px;border:1px solid var(--border-color);border-radius:10px;font-family:inherit;font-size:13px;box-sizing:border-box" placeholder="Ej. Importe no coincide, cobro duplicado..."></textarea>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button>'+
+                '<button class="btn btn-danger" id="btn-conf-rechazo-ing"><i data-lucide="x"></i> Confirmar rechazo</button></div></div></div>';
+            document.getElementById('btn-conf-rechazo-ing').addEventListener('click',function(){
+                var motivo=document.getElementById('motivo-rechazo-ing').value.trim();
+                if(!motivo){ showToast('Captura el motivo del rechazo'); return; }
+                rechazarIngreso(id,motivo); cerrarModal();
+            });
+            lucide.createIcons();
+        }
+        function rechazarIngreso(id,motivo){
+            var list=loadIngresos(); var i=list.find(function(x){return x.id===id;}); if(!i)return;
+            i.estatus='rechazado'; i.motivoRechazo=motivo; i.fechaRevision=new Date().toISOString();
+            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            showToast('Cobro rechazado'); renderTodo();
+        }
+        function editarIngreso(id){
+            var i=loadIngresos().find(function(x){return x.id===id;}); if(!i)return;
+            var tipoOpts=TIPOS_ING.map(function(t){return '<option value="'+t[0]+'"'+(t[0]===(i.tipo||'anticipo')?' selected':'')+'>'+t[1]+'</option>';}).join('');
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar cobro</div>'+
+                '<div class="form-grid" style="margin-top:0">'+
+                '<div class="form-group"><label>Proyecto</label><select class="form-select" id="ed-ing-proyecto">'+optsSel(OBRAS,i.proyecto)+'</select></div>'+
+                '<div class="form-group"><label>Tipo</label><select class="form-select" id="ed-ing-tipo">'+tipoOpts+'</select></div>'+
+                '<div class="form-group"><label>Fecha</label><input type="date" class="form-input" id="ed-ing-fecha" value="'+escapeHtml(i.fecha||'')+'"></div>'+
+                '<div class="form-group"><label>Importe</label><input type="text" inputmode="decimal" class="form-input" id="ed-ing-importe" value="'+fmtMoney(i.importe||0)+'"></div>'+
+                '<div class="form-group"><label>Estatus</label><select class="form-select" id="ed-ing-estatus">'+optsSel(['aceptado','rechazado','pendiente'],(i.estatus||'aceptado'))+'</select></div>'+
+                '<div class="form-group full"><label>Descripción</label><input type="text" class="form-input" id="ed-ing-desc" value="'+escapeHtml(i.descripcion||'')+'"></div>'+
+                '</div>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
+                '<button class="btn" id="btn-guardar-ed-ing"><i data-lucide="save"></i> Guardar</button></div></div></div>';
+            document.getElementById('btn-guardar-ed-ing').addEventListener('click',function(){ guardarEdicionIngreso(id); });
+            lucide.createIcons();
+        }
+        function guardarEdicionIngreso(id){
+            var list=loadIngresos(); var i=list.find(function(x){return x.id===id;}); if(!i)return;
+            i.proyecto=document.getElementById('ed-ing-proyecto').value;
+            i.tipo=document.getElementById('ed-ing-tipo').value;
+            i.fecha=document.getElementById('ed-ing-fecha').value;
+            i.importe=parseNum(document.getElementById('ed-ing-importe').value);
+            i.estatus=document.getElementById('ed-ing-estatus').value;
+            i.descripcion=document.getElementById('ed-ing-desc').value.trim();
+            if(!i.proyecto||!i.fecha||!i.importe||i.importe<=0||!i.descripcion){ showToast('Completa los campos obligatorios'); return; }
+            if(i.estatus!=='rechazado') i.motivoRechazo=null;
+            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            cerrarModal(); showToast('Cobro actualizado'); renderTodo();
+        }
+        function eliminarIngreso(id){
+            var i=loadIngresos().find(function(x){return x.id===id;}); if(!i)return;
+            confirmarModal('Eliminar cobro','¿Eliminar el cobro «'+escapeHtml(i.descripcion||i.id)+'» de $'+fmtMoney(i.importe)+'?','Esta acción no se puede deshacer.',function(){
+                var list=loadIngresos().filter(function(x){return x.id!==id;});
+                localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+                showToast('Cobro eliminado'); renderTodo();
+            });
         }
 
         function setSidebarActive(id){ document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');}); var el=document.getElementById(id); if(el)el.classList.add('active'); }
