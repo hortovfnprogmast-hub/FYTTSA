@@ -52,6 +52,18 @@
         .btn-mini.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
         .btn-mini.no{background:#fee2e2;color:#991b1b;border-color:#fecaca}
         .btn-mini:hover{opacity:.85}
+        .btn-mini.foto{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+        .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+        .filter-bar select,.filter-bar input{padding:8px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:13px;font-family:inherit;background:#fff}
+        .foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
+        .foto-grid img{width:100%;border-radius:10px;border:1px solid var(--border-color)}
+        .ev-del{position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;border:none;background:var(--danger);color:#fff;font-size:14px;line-height:1;cursor:pointer;font-weight:700}
+        .card-sum{margin-left:auto;font-size:13px;color:var(--text-main)}
+        .card-toggle{background:none;border:none;cursor:pointer;padding:4px 6px;border-radius:8px;display:inline-flex;align-items:center;transition:transform .2s}
+        .card-toggle:hover{background:var(--bg-color)}
+        .card-toggle svg{width:18px;height:18px;color:var(--text-muted)}
+        .card.collapsed>*:not(.card-title){display:none!important}
+        .card.collapsed .card-toggle{transform:rotate(180deg)}
         .btn i{width:16px;height:16px}
         .edicion-info{font-size:11.5px;color:var(--text-muted);width:100%;margin-top:4px}
         .edicion-info b{color:var(--text-main)}
@@ -149,7 +161,7 @@
             <div class="tab-content active" id="tab-informe">
                 <div class="card">
                     <div class="card-title"><i data-lucide="git-compare"></i> Análisis de variaciones de costos</div>
-                    <div class="card-note">Edita la columna <b>Proyectado</b>. Erogado = gastado aceptado. %P = Proyectado / Importe total · %E = Erogado / Importe total.</div>
+                    <div class="card-note">Edita la columna <b>Proyectado</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Proyectado / Contratado · %E = Erogado / Contratado.</div>
                     <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
                 </div>
                 <div class="card">
@@ -158,12 +170,28 @@
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('gastado')"><i data-lucide="plus"></i> Nuevo gasto</button>
                 <div class="card">
-                    <div class="card-title"><i data-lucide="receipt"></i> Lo gastado <span style="margin-left:auto;font-size:13px;color:var(--text-main)" id="sum-gastado"></span></div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Familia</th><th>Descripción</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
+                    <div class="card-title"><i data-lucide="receipt"></i> Lo gastado <span class="card-sum" id="sum-gastado"></span></div>
+                    <div class="filter-bar">
+                        <select id="fg-familia" onchange="renderTodo()"><option value="">(Todas las familias)</option></select>
+                        <select id="fg-estatus" onchange="renderTodo()"><option value="">(Todos los estatus)</option><option value="pendiente">Pendientes</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option><option value="borrador">Borradores</option></select>
+                        <input type="date" id="fg-desde" onchange="renderTodo()" title="Fecha desde">
+                        <input type="date" id="fg-hasta" onchange="renderTodo()" title="Fecha hasta">
+                        <input type="text" id="fg-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
+                        <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fg')"><i data-lucide="x"></i> Limpiar</button>
+                    </div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('cobrado')"><i data-lucide="plus"></i> Nuevo ingreso</button>
                 <div class="card">
-                    <div class="card-title"><i data-lucide="trending-up"></i> Lo cobrado <span style="margin-left:auto;font-size:13px;color:var(--text-main)" id="sum-cobrado"></span></div>
+                    <div class="card-title"><i data-lucide="trending-up"></i> Lo cobrado <span class="card-sum" id="sum-cobrado"></span></div>
+                    <div class="filter-bar">
+                        <select id="fc-tipo" onchange="renderTodo()"><option value="">(Todos los tipos)</option></select>
+                        <select id="fc-estatus" onchange="renderTodo()"><option value="">(Todos los estatus)</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option><option value="pendiente">Pendientes</option></select>
+                        <input type="date" id="fc-desde" onchange="renderTodo()" title="Fecha desde">
+                        <input type="date" id="fc-hasta" onchange="renderTodo()" title="Fecha hasta">
+                        <input type="text" id="fc-buscar" placeholder="Buscar tipo, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
+                        <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fc')"><i data-lucide="x"></i> Limpiar</button>
+                    </div>
                     <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
                 </div>
             </div>
@@ -184,7 +212,15 @@
                 <button class="btn" style="margin-bottom:12px" onclick="location.href='gastos.html'"><i data-lucide="plus"></i> Nuevo gasto</button>
                 <div class="card">
                     <div class="card-title"><i data-lucide="receipt"></i> Gastos de la obra (matriz)</div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
+                    <div class="filter-bar">
+                        <select id="gm-familia" onchange="renderTodo()"><option value="">(Todas las familias)</option></select>
+                        <select id="gm-estatus" onchange="renderTodo()"><option value="">(Todos los estatus)</option><option value="pendiente">Pendientes</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option><option value="borrador">Borradores</option></select>
+                        <input type="date" id="gm-desde" onchange="renderTodo()" title="Fecha desde">
+                        <input type="date" id="gm-hasta" onchange="renderTodo()" title="Fecha hasta">
+                        <input type="text" id="gm-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
+                        <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('gm')"><i data-lucide="x"></i> Limpiar</button>
+                    </div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="table"></i> Resumen por familia</div>
@@ -291,7 +327,7 @@
         }
 
         function renderLabels(d){
-            var e4=d.importe;
+            var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'0.00%'; }
             var disp=e4-d.gastado;
             document.getElementById('lv-contratado').textContent='$'+fmtMoney(e4);
@@ -305,7 +341,7 @@
         }
 
         function renderVariacion(d){
-            var e4=d.importe;
+            var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
             var rows=FAMILIAS.slice().reverse();
             Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
@@ -327,7 +363,7 @@
         }
 
         function renderErogacion(d){
-            var e4=d.importe;
+            var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
             var tP=0,tE=0;
             var html=TIPOS_INSUMO.map(function(t){
@@ -343,29 +379,20 @@
         function badgeFor(e){ e=e||'pendiente'; var cls=e==='aceptado'?'aceptado':(e==='rechazado'?'rechazado':'pendiente'); var lbl=e.charAt(0).toUpperCase()+e.slice(1); return '<span class="badge '+cls+'">'+lbl+'</span>'; }
 
         function renderGastadoCompact(d){
-            var list=d.gastosAll.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            var list=filterGastos(d.gastosAll,'fg').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
             var nAce=list.filter(function(g){return g.estatus==='aceptado';}).length;
             document.getElementById('sum-gastado').textContent='Total: $'+fmtMoney(d.gastado)+' · '+nAce+' aceptados';
-            if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="7" class="empty-state">Sin gastos para esta obra.</td></tr>'; return; }
+            if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; return; }
             document.getElementById('tbody-gastado-c').innerHTML=list.map(function(g,i){
-                var acc='';
-                if(g.estatus==='pendiente'||g.estatus==='borrador'){
-                    acc='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
-                        '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
-                } else {
-                    acc='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')" title="Volver a revisar"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
-                }
-                acc+=' <button class="btn-mini" onclick="editarGasto(\''+g.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
-                acc+=' <button class="btn-mini no" onclick="eliminarGasto(\''+g.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
-                return '<tr><td>'+(i+1)+'</td><td>'+fmtFecha(g.fecha)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
         function renderCobradoCompact(d){
-            var list=d.ingresosAll.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            var list=filterIngresos(d.ingresosAll,'fc').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
             var nAce=list.filter(function(i){return (i.estatus||'aceptado')==='aceptado';}).length;
             document.getElementById('sum-cobrado').textContent='Total: $'+fmtMoney(d.cobrado)+' · '+nAce+' aceptados';
-            if(!list.length){ document.getElementById('tbody-cobrado-c').innerHTML='<tr><td colspan="7" class="empty-state">Sin cobros para esta obra.</td></tr>'; return; }
+            if(!list.length){ document.getElementById('tbody-cobrado-c').innerHTML='<tr><td colspan="7" class="empty-state">Sin cobros para esta obra con el filtro actual.</td></tr>'; return; }
             document.getElementById('tbody-cobrado-c').innerHTML=list.map(function(i,idx){
                 var est=i.estatus||'aceptado';
                 var acc='';
@@ -396,16 +423,16 @@
         }
 
         function renderGastadoTab(d){
-            var list=d.gastos.slice().sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
-            if(!list.length){ document.getElementById('tbody-gastado').innerHTML='<tr><td colspan="9" class="empty-state">Sin gastos aceptados para esta obra.</td></tr>'; document.getElementById('tbody-gastado-res').innerHTML=''; return; }
+            var list=filterGastos(d.gastosAll,'gm').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            if(!list.length){ document.getElementById('tbody-gastado').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; document.getElementById('tbody-gastado-res').innerHTML=''; return; }
             document.getElementById('tbody-gastado').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad)+'</td><td>'+escapeHtml(g.tipo)+'</td><td>'+escapeHtml(g.partida)+'</td><td>'+escapeHtml(g.familia)+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             var porFam={};
-            list.forEach(function(g){ var k=g.familia||'OTROS'; if(!porFam[k])porFam[k]={n:0,t:0}; porFam[k].n++; porFam[k].t+=(g.gasto||0); });
+            d.gastos.forEach(function(g){ var k=g.familia||'OTROS'; if(!porFam[k])porFam[k]={n:0,t:0}; porFam[k].n++; porFam[k].t+=(g.gasto||0); });
             var tot=0;
             var html=Object.keys(porFam).sort().map(function(k){ tot+=porFam[k].t; return '<tr><td class="partida">'+escapeHtml(k)+'</td><td class="money">'+porFam[k].n+'</td><td class="money">$'+fmtMoney(porFam[k].t)+'</td><td class="money">'+(d.gastado>0?(porFam[k].t/d.gastado*100).toFixed(2):'0.00')+'%</td></tr>'; }).join('');
-            html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">'+list.length+'</td><td class="money">$'+fmtMoney(tot)+'</td><td class="money">100.00%</td></tr>';
+            html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">'+d.gastos.length+'</td><td class="money">$'+fmtMoney(tot)+'</td><td class="money">100.00%</td></tr>';
             document.getElementById('tbody-gastado-res').innerHTML=html;
         }
 
@@ -624,6 +651,133 @@
             });
         }
 
+        // ===== Columna Acción de gastos (compartida) + evidencia fotográfica (máx. 3) =====
+        function accionesGasto(g){
+            var acc='';
+            if(g.estatus==='pendiente'||g.estatus==='borrador'){
+                acc='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
+                    '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+            } else {
+                acc='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')" title="Volver a revisar"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
+            }
+            var nEv=(g.evidencia||[]).length;
+            acc+=' <button class="btn-mini foto" onclick="verEvidencia(\''+g.id+'\')" title="Evidencia fotográfica (máx. 3)"><i data-lucide="camera"></i>'+(nEv>0?' '+nEv:'')+'</button>';
+            acc+=' <button class="btn-mini" onclick="editarGasto(\''+g.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
+            acc+=' <button class="btn-mini no" onclick="eliminarGasto(\''+g.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
+            return acc;
+        }
+        function evGridHTML(g){
+            var ev=g.evidencia||[];
+            if(!ev.length) return '<div class="empty-state" style="grid-column:1/-1"><i data-lucide="image-off"></i><div>Sin fotos. Agrega hasta 3.</div></div>';
+            return ev.map(function(src,i){
+                return '<figure style="position:relative;text-align:center;margin:0"><img src="'+src+'" alt="Evidencia '+(i+1)+'">'+
+                    '<button class="ev-del" onclick="removeEv(\''+g.id+'\','+i+')" title="Quitar foto">×</button>'+
+                    '<figcaption style="font-size:10px;color:var(--text-muted);margin-top:3px">Foto '+(i+1)+'</figcaption></figure>';
+            }).join('');
+        }
+        function evCountText(g){ return escapeHtml(g.descripcion||'')+' · $'+fmtMoney(g.gasto)+' · '+((g.evidencia||[]).length)+'/3 fotos'; }
+        function verEvidencia(id){
+            var g=loadGastos().find(function(x){return x.id===id;}); if(!g)return;
+            g.evidencia=g.evidencia||[];
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box">'+
+                '<div class="modal-title"><i data-lucide="camera" style="width:18px;height:18px"></i> Evidencia fotográfica (máximo 3)</div>'+
+                '<p id="ev-count" style="font-size:12.5px;color:var(--text-muted)">'+evCountText(g)+'</p>'+
+                '<div class="foto-grid" id="ev-grid">'+evGridHTML(g)+'</div>'+
+                '<input type="file" id="ev-file" accept="image/*" capture="environment" style="display:none">'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()">Cerrar</button>'+
+                '<button class="btn" id="btn-add-ev"><i data-lucide="image-plus"></i> Agregar foto</button></div></div></div>';
+            document.getElementById('btn-add-ev').addEventListener('click',function(){
+                var gg=loadGastos().find(function(x){return x.id===id;}); if(!gg)return;
+                if((gg.evidencia||[]).length>=3){ showToast('Ya existen 3 fotos (máximo)'); return; }
+                document.getElementById('ev-file').click();
+            });
+            document.getElementById('ev-file').addEventListener('change',function(){ addEvFile(id,this); });
+            lucide.createIcons();
+        }
+        function addEvFile(id,input){
+            var f=input.files&&input.files[0]; input.value=''; if(!f)return;
+            var r=new FileReader();
+            r.onload=function(){
+                var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+                g.evidencia=g.evidencia||[];
+                if(g.evidencia.length>=3){ showToast('Máximo 3 fotos'); return; }
+                g.evidencia.push(r.result);
+                localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                var grid=document.getElementById('ev-grid'); if(grid)grid.innerHTML=evGridHTML(g);
+                var c=document.getElementById('ev-count'); if(c)c.textContent=evCountText(g);
+                showToast('Foto agregada ('+g.evidencia.length+'/3)');
+                renderTodo();
+            };
+            r.readAsDataURL(f);
+        }
+        function removeEv(id,idx){
+            var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
+            g.evidencia=g.evidencia||[]; g.evidencia.splice(idx,1);
+            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            var grid=document.getElementById('ev-grid'); if(grid)grid.innerHTML=evGridHTML(g);
+            var c=document.getElementById('ev-count'); if(c)c.textContent=evCountText(g);
+            showToast('Foto eliminada');
+            renderTodo();
+        }
+
+        // ===== Filtros de lo gastado / lo cobrado / matriz de gastos =====
+        function filterGastos(list,p){
+            var el=function(k){return document.getElementById(p+'-'+k);};
+            var fam=el('familia')?el('familia').value:'';
+            var est=el('estatus')?el('estatus').value:'';
+            var desde=el('desde')?el('desde').value:'';
+            var hasta=el('hasta')?el('hasta').value:'';
+            var q=el('buscar')?el('buscar').value.trim().toLowerCase():'';
+            return list.filter(function(g){
+                if(fam&&g.familia!==fam)return false;
+                if(est&&g.estatus!==est)return false;
+                if(desde&&g.fecha&&g.fecha<desde)return false;
+                if(hasta&&g.fecha&&g.fecha>hasta)return false;
+                if(q){ var hay=((g.proyecto||'')+' '+(g.actividad||'')+' '+(g.tipo||'')+' '+(g.partida||'')+' '+(g.familia||'')+' '+(g.descripcion||'')+' '+(g.fecha||'')+' '+(g.gasto||'')+' '+(g.estatus||'')).toLowerCase(); if(hay.indexOf(q)===-1)return false; }
+                return true;
+            });
+        }
+        function filterIngresos(list,p){
+            var el=function(k){return document.getElementById(p+'-'+k);};
+            var tipo=el('tipo')?el('tipo').value:'';
+            var est=el('estatus')?el('estatus').value:'';
+            var desde=el('desde')?el('desde').value:'';
+            var hasta=el('hasta')?el('hasta').value:'';
+            var q=el('buscar')?el('buscar').value.trim().toLowerCase():'';
+            return list.filter(function(i){
+                if(tipo&&(i.tipo||'')!==tipo)return false;
+                if(est&&(i.estatus||'aceptado')!==est)return false;
+                if(desde&&i.fecha&&i.fecha<desde)return false;
+                if(hasta&&i.fecha&&i.fecha>hasta)return false;
+                if(q){ var hay=((i.proyecto||'')+' '+(i.tipo||'')+' '+(i.descripcion||'')+' '+(i.fecha||'')+' '+(i.importe||'')+' '+(i.estatus||'aceptado')).toLowerCase(); if(hay.indexOf(q)===-1)return false; }
+                return true;
+            });
+        }
+        function limpiarFiltro(p){
+            ['familia','estatus','tipo','desde','hasta','buscar'].forEach(function(k){ var e=document.getElementById(p+'-'+k); if(e)e.value=''; });
+            renderTodo();
+        }
+        function populateFilters(){
+            var famOpts='<option value="">(Todas las familias)</option>'+FAMILIAS.slice().reverse().map(function(f){return '<option>'+f+'</option>';}).join('');
+            ['fg','gm'].forEach(function(p){ var s=document.getElementById(p+'-familia'); if(s)s.innerHTML=famOpts; });
+            var t=document.getElementById('fc-tipo'); if(t)t.innerHTML='<option value="">(Todos los tipos)</option>'+TIPOS_ING.map(function(x){return '<option value="'+x[0]+'">'+x[1]+'</option>';}).join('');
+        }
+
+        // ===== Flechita para plegar/desplegar tarjetas =====
+        function setupCardToggles(){
+            document.querySelectorAll('.card-title').forEach(function(t){
+                if(t.querySelector('.card-toggle'))return;
+                var b=document.createElement('button');
+                b.className='card-toggle'; b.type='button'; b.title='Plegar / desplegar';
+                b.innerHTML='<i data-lucide="chevron-up"></i>';
+                b.style.marginLeft=t.querySelector('.card-sum')?'8px':'auto';
+                b.addEventListener('click',function(){ var c=t.closest('.card'); if(c)c.classList.toggle('collapsed'); });
+                t.appendChild(b);
+            });
+            lucide.createIcons();
+        }
+
         function setSidebarActive(id){ document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');}); var el=document.getElementById(id); if(el)el.classList.add('active'); }
         function switchTab(t){
             document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tab')===t);});
@@ -667,6 +821,8 @@
             var name=currentUser();
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             renderObraSelector();
+            populateFilters();
+            setupCardToggles();
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-informe');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
             renderTodo();
