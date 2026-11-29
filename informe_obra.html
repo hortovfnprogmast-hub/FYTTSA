@@ -52,7 +52,7 @@
         .btn-mini.ok{background:#dcfce7;color:#166534;border-color:#bbf7d0}
         .btn-mini.no{background:#fee2e2;color:#991b1b;border-color:#fecaca}
         .btn-mini:hover{opacity:.85}
-        .btn-mini.foto{background:#e0e7ff;color:#3730a3;border-color:#c7d2fe}
+        .btn-mini.foto{background:var(--primary-blue);color:#fff;border-color:var(--primary-blue)}
         .filter-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
         .filter-bar select,.filter-bar input{padding:8px 12px;border:1px solid var(--border-color);border-radius:10px;font-size:13px;font-family:inherit;background:#fff}
         .foto-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-top:10px}
@@ -70,6 +70,7 @@
         .labels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
         .label-card{background:#fff;border-radius:14px;padding:14px 16px;border:1px solid var(--border-color);border-left:5px solid var(--primary-blue)}
         .label-card.contratado{border-left-color:var(--info)}
+        .label-card.proyectado{border-left-color:var(--purple)}
         .label-card.cobrado{border-left-color:var(--success)}
         .label-card.gastado{border-left-color:var(--danger)}
         .label-card.disponible{border-left-color:var(--warning)}
@@ -89,6 +90,8 @@
         th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border-color)}
         th{background:var(--bg-color);font-weight:700;color:var(--text-muted);text-transform:uppercase;font-size:10.5px}
         th.money,td.money{text-align:right}
+        th.accion,td.accion{text-align:center}
+        td.editado{font-size:11px;color:var(--text-muted);white-space:nowrap}
         tr.total td{font-weight:800;background:#f1f5f9;border-top:2px solid var(--border-color)}
         td.partida{font-weight:600}
         input.ef{text-align:right;width:120px;padding:5px 8px;border:1px solid var(--border-color);border-radius:8px;font-family:inherit;font-size:12px;font-weight:700;color:var(--primary-blue)}
@@ -146,6 +149,7 @@
 
             <div class="labels-grid" id="labels-grid">
                 <div class="label-card contratado"><div class="lt">Contratado</div><div class="lv" id="lv-contratado">$0.00</div><div class="lp" id="lp-contratado">100.00%</div></div>
+                <div class="label-card proyectado"><div class="lt">Proyectado</div><div class="lv" id="lv-proyectado">$0.00</div><div class="lp" id="lp-proyectado">0.00%</div></div>
                 <div class="label-card cobrado"><div class="lt">Cobrado</div><div class="lv" id="lv-cobrado">$0.00</div><div class="lp" id="lp-cobrado">0.00%</div></div>
                 <div class="label-card gastado"><div class="lt">Gastado</div><div class="lv" id="lv-gastado">$0.00</div><div class="lp" id="lp-gastado">0.00%</div></div>
                 <div class="label-card disponible"><div class="lt">Disponible</div><div class="lv" id="lv-disponible">$0.00</div><div class="lp" id="lp-disponible">0.00%</div></div>
@@ -161,8 +165,8 @@
             <div class="tab-content active" id="tab-informe">
                 <div class="card">
                     <div class="card-title"><i data-lucide="git-compare"></i> Análisis de variaciones de costos</div>
-                    <div class="card-note">Edita la columna <b>Proyectado</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Proyectado / Contratado · %E = Erogado / Contratado.</div>
-                    <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
+                    <div class="card-note">Edita la columna <b>Proyectado</b> directo o con el lápiz de <b>Acción</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Proyectado / Contratado · %E = Erogado / Contratado.</div>
+                    <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th><th class="accion">Acción</th><th>Editado</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="layers"></i> Erogación por partida de insumo</div>
@@ -178,8 +182,11 @@
                         <input type="date" id="fg-hasta" onchange="renderTodo()" title="Fecha hasta">
                         <input type="text" id="fg-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fg')"><i data-lucide="x"></i> Limpiar</button>
+                        <button class="btn btn-secondary" style="padding:8px 12px" onclick="subirCSVGastado()" title="Subir gastos desde Excel (CSV UTF-8: proyecto,actividad,tipo,partida,familia,descripción,fecha,gasto)"><i data-lucide="file-up"></i> CSV</button>
+                        <input type="file" id="fg-csv" accept=".csv,text/csv" style="display:none" onchange="importarCSVGastado(this)">
+                        <button class="btn btn-danger" style="padding:8px 12px" onclick="eliminarTodoGastado()"><i data-lucide="trash-2"></i> Eliminar todo</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="switchTab('cobrado')"><i data-lucide="plus"></i> Nuevo ingreso</button>
                 <div class="card">
@@ -192,7 +199,7 @@
                         <input type="text" id="fc-buscar" placeholder="Buscar tipo, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('fc')"><i data-lucide="x"></i> Limpiar</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Fecha</th><th>Tipo</th><th>Descripción</th><th class="money">Importe</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-cobrado-c"></tbody></table></div>
                 </div>
             </div>
 
@@ -220,7 +227,7 @@
                         <input type="text" id="gm-buscar" placeholder="Buscar actividad, tipo, partida, descripción, importe..." style="min-width:220px;flex:1;max-width:320px" oninput="renderTodo()">
                         <button class="btn btn-secondary" style="padding:8px 12px" onclick="limpiarFiltro('gm')"><i data-lucide="x"></i> Limpiar</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th>Acción</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th>Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado"></tbody></table></div>
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="table"></i> Resumen por familia</div>
@@ -330,8 +337,11 @@
             var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'0.00%'; }
             var disp=e4-d.gastado;
+            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ proyT+=(+d.proyMap[k]||0); });
             document.getElementById('lv-contratado').textContent='$'+fmtMoney(e4);
             document.getElementById('lp-contratado').textContent='100.00%';
+            document.getElementById('lv-proyectado').textContent='$'+fmtMoney(proyT);
+            document.getElementById('lp-proyectado').textContent=pct(proyT);
             document.getElementById('lv-cobrado').textContent='$'+fmtMoney(d.cobrado);
             document.getElementById('lp-cobrado').textContent=pct(d.cobrado);
             document.getElementById('lv-gastado').textContent='$'+fmtMoney(d.gastado);
@@ -345,20 +355,25 @@
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
             var rows=FAMILIAS.slice().reverse();
             Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
-            var tP=0,tE=0;
+            var meta=(loadProyMeta()[d.obra]||{});
+            var tP=0,tE=0,ultEd=null;
             var html=rows.map(function(f){
                 var proy=+(d.proyMap[f]||0); var ero=+(d.eroMap[f]||0);
                 tP+=proy; tE+=ero;
                 var dif=proy-ero;
+                var m=meta[f];
+                if(m&&m.fecha){ if(!ultEd||m.fecha>ultEd) ultEd=m.fecha; }
                 return '<tr><td class="partida">'+f+'</td>'+
                     '<td class="money"><input type="text" inputmode="decimal" class="ef" value="'+fmtMoney(proy)+'" onchange="guardarProy(\''+f+'\',this.value)"></td>'+
                     '<td class="money">'+pct(proy)+'</td>'+
                     '<td class="money">$'+fmtMoney(ero)+'</td>'+
                     '<td class="money">'+pct(ero)+'</td>'+
-                    '<td class="money '+(dif<0?'neg':'pos')+'">'+(dif<0?'-':'')+'$'+fmtMoney(Math.abs(dif))+'</td></tr>';
+                    '<td class="money '+(dif<0?'neg':'pos')+'">'+(dif<0?'-':'')+'$'+fmtMoney(Math.abs(dif))+'</td>'+
+                    '<td class="accion" style="white-space:nowrap"><button class="btn-mini" onclick="editarProy(\''+f+'\')" title="Editar importe proyectado"><i data-lucide="pencil"></i></button></td>'+
+                    '<td class="editado">'+(m&&m.fecha?fmtFechaHora(m.fecha):'—')+'</td></tr>';
             }).join('');
             var td=tP-tE;
-            html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">$'+fmtMoney(tP)+'</td><td class="money">'+pct(tP)+'</td><td class="money">$'+fmtMoney(tE)+'</td><td class="money">'+pct(tE)+'</td><td class="money '+(td<0?'neg':'pos')+'">'+(td<0?'-':'')+'$'+fmtMoney(Math.abs(td))+'</td></tr>';
+            html+='<tr class="total"><td class="partida">TOTAL</td><td class="money">$'+fmtMoney(tP)+'</td><td class="money">'+pct(tP)+'</td><td class="money">$'+fmtMoney(tE)+'</td><td class="money">'+pct(tE)+'</td><td class="money '+(td<0?'neg':'pos')+'">'+(td<0?'-':'')+'$'+fmtMoney(Math.abs(td))+'</td><td class="accion"></td><td class="editado">'+(ultEd?fmtFechaHora(ultEd):'—')+'</td></tr>';
             document.getElementById('tbody-var').innerHTML=html;
         }
 
@@ -376,7 +391,7 @@
             document.getElementById('tbody-ins').innerHTML=html;
         }
 
-        function badgeFor(e){ e=e||'pendiente'; var cls=e==='aceptado'?'aceptado':(e==='rechazado'?'rechazado':'pendiente'); var lbl=e.charAt(0).toUpperCase()+e.slice(1); return '<span class="badge '+cls+'">'+lbl+'</span>'; }
+        function badgeFor(e){ e=e||'pendiente'; var cls=e==='aceptado'?'aceptado':(e==='rechazado'?'rechazado':'pendiente'); var lbl=e.toUpperCase(); return '<span class="badge '+cls+'">'+lbl+'</span>'; }
 
         function renderGastadoCompact(d){
             var list=filterGastos(d.gastosAll,'fg').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
@@ -384,7 +399,7 @@
             document.getElementById('sum-gastado').textContent='Total: $'+fmtMoney(d.gastado)+' · '+nAce+' aceptados';
             if(!list.length){ document.getElementById('tbody-gastado-c').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; return; }
             document.getElementById('tbody-gastado-c').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
@@ -397,13 +412,13 @@
                 var est=i.estatus||'aceptado';
                 var acc='';
                 if(est==='aceptado'){
-                    acc='<button class="btn-mini no" onclick="abrirRechazoIngreso(\''+i.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                    acc='<button class="btn-mini no" onclick="abrirRechazoIngreso(\''+i.id+'\')"><i data-lucide="x"></i> RECHAZAR</button>';
                 } else {
-                    acc='<button class="btn-mini ok" onclick="aceptarIngreso(\''+i.id+'\')"><i data-lucide="check"></i> Aceptar</button>';
+                    acc='<button class="btn-mini ok" onclick="aceptarIngreso(\''+i.id+'\')"><i data-lucide="check"></i> ACEPTAR</button>';
                 }
                 acc+=' <button class="btn-mini" onclick="editarIngreso(\''+i.id+'\')" title="Editar"><i data-lucide="pencil"></i></button>';
                 acc+=' <button class="btn-mini no" onclick="eliminarIngreso(\''+i.id+'\')" title="Eliminar"><i data-lucide="trash-2"></i></button>';
-                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td><td>'+badgeFor(est)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
+                return '<tr><td>'+(idx+1)+'</td><td>'+fmtFecha(i.fecha)+'</td><td>'+escapeHtml(i.tipo)+'</td><td style="max-width:260px;white-space:normal">'+escapeHtml(i.descripcion)+'</td><td class="money">$'+fmtMoney(i.importe)+'</td><td>'+badgeFor(est)+'</td><td class="accion" style="white-space:nowrap">'+acc+'</td></tr>';
             }).join('');
             lucide.createIcons();
         }
@@ -426,7 +441,7 @@
             var list=filterGastos(d.gastosAll,'gm').sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
             if(!list.length){ document.getElementById('tbody-gastado').innerHTML='<tr><td colspan="10" class="empty-state">Sin gastos para esta obra con el filtro actual.</td></tr>'; document.getElementById('tbody-gastado-res').innerHTML=''; return; }
             document.getElementById('tbody-gastado').innerHTML=list.map(function(g,i){
-                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
+                return '<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.actividad||'')+'</td><td>'+escapeHtml(g.tipo||'')+'</td><td>'+escapeHtml(g.partida||'')+'</td><td>'+escapeHtml(g.familia||'')+'</td><td style="max-width:220px;white-space:normal">'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td>'+badgeFor(g.estatus)+'</td><td class="accion" style="white-space:nowrap">'+accionesGasto(g)+'</td></tr>';
             }).join('');
             var porFam={};
             d.gastos.forEach(function(g){ var k=g.familia||'OTROS'; if(!porFam[k])porFam[k]={n:0,t:0}; porFam[k].n++; porFam[k].t+=(g.gasto||0); });
@@ -655,10 +670,10 @@
         function accionesGasto(g){
             var acc='';
             if(g.estatus==='pendiente'||g.estatus==='borrador'){
-                acc='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
-                    '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                acc='<button class="btn-mini ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> ACEPTAR</button> '+
+                    '<button class="btn-mini no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> RECHAZAR</button>';
             } else {
-                acc='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')" title="Volver a revisar"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
+                acc='<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')" title="Volver a revisar"><i data-lucide="rotate-ccw"></i> REABRIR</button>';
             }
             var nEv=(g.evidencia||[]).length;
             acc+=' <button class="btn-mini foto" onclick="verEvidencia(\''+g.id+'\')" title="Evidencia fotográfica (máx. 3)"><i data-lucide="camera"></i>'+(nEv>0?' '+nEv:'')+'</button>';
@@ -719,6 +734,117 @@
             var c=document.getElementById('ev-count'); if(c)c.textContent=evCountText(g);
             showToast('Foto eliminada');
             renderTodo();
+        }
+
+        // ===== Proyectado: edición con lápiz y fecha de edición =====
+        function loadProyMeta(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados_meta')||'{}');}catch(e){return {};} }
+        function saveProyMeta(o){ localStorage.setItem('fyttsa_proyectados_meta', JSON.stringify(o)); }
+        function editarProy(fam){
+            if(!OBRA_SEL){ showToast('Selecciona una obra primero'); return; }
+            var pm=loadProyectados()[OBRA_SEL]||{};
+            var proy=+(pm[fam]||0);
+            var h=document.getElementById('modal-host');
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box" style="max-width:420px">'+
+                '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar proyectado</div>'+
+                '<p style="font-size:13px;color:var(--text-main);margin-bottom:12px">Familia: <b>'+escapeHtml(fam)+'</b></p>'+
+                '<div class="form-group"><label>Importe proyectado</label><input type="text" inputmode="decimal" class="form-input" id="ed-proy-val" value="'+fmtMoney(proy)+'" style="max-width:240px"></div>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
+                '<button class="btn" id="btn-guardar-proy"><i data-lucide="save"></i> Guardar</button></div></div></div>';
+            document.getElementById('btn-guardar-proy').addEventListener('click',function(){
+                guardarProy(fam, document.getElementById('ed-proy-val').value);
+                cerrarModal();
+            });
+            var inp=document.getElementById('ed-proy-val'); inp.focus(); inp.select();
+            lucide.createIcons();
+        }
+
+        // ===== CSV: subir gastos y eliminar todo lo gastado de la obra =====
+        function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+        function parseCSV(text){
+            if(text && text.charCodeAt(0)===0xFEFF) text=text.slice(1); // quitar BOM UTF-8
+            var rows=[]; var lines=text.replace(/\r\n/g,'\n').split('\n');
+            for(var i=0;i<lines.length;i++){
+                var line=lines[i]; if(!line.trim()) continue;
+                var cells=[],cur='',inq=false;
+                for(var j=0;j<line.length;j++){ var ch=line[j]; if(ch==='"'){inq=!inq;} else if(ch===','&&!inq){cells.push(cur);cur='';} else {cur+=ch;} }
+                cells.push(cur); rows.push(cells.map(function(c){return c.trim();}));
+            }
+            return rows;
+        }
+        function normHeader(h){ return String(h).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim(); }
+        function parseFechaCSV(s){
+            function pad(n){ n=String(n); return n.length<2?'0'+n:n; }
+            if(!s) return new Date().toISOString().slice(0,10);
+            s=String(s).trim(); var m;
+            if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/)) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);          // AAAA-MM-DD
+            if(m=s.match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})$/)) return m[3]+'-'+pad(m[2])+'-'+pad(m[1]); // DD/MM/AAAA
+            if(m=s.match(/^(\d{4})[/.\-](\d{1,2})[/.\-](\d{1,2})$/)) return m[1]+'-'+pad(m[2])+'-'+pad(m[3]); // AAAA/MM/DD
+            var d=new Date(s); if(!isNaN(d.getTime())) return d.toISOString().slice(0,10);
+            return s;
+        }
+        function subirCSVGastado(){
+            if(!OBRA_SEL){ showToast('Selecciona la obra destino primero'); return; }
+            document.getElementById('fg-csv').click();
+        }
+        function importarCSVGastado(input){
+            var file=input.files&&input.files[0]; input.value=''; if(!file)return;
+            var reader=new FileReader();
+            reader.onload=function(){
+                try{
+                    var rows=parseCSV(reader.result);
+                    if(rows.length<2){ showToast('CSV vacío o sin datos'); return; }
+                    var header=rows[0].map(normHeader);
+                    function findCol(cands){
+                        for(var c=0;c<cands.length;c++){ var e=header.indexOf(cands[c]); if(e>=0) return e; }
+                        for(var c=0;c<cands.length;c++){ for(var h2=0;h2<header.length;h2++){ if(header[h2]===cands[c]||header[h2].indexOf(cands[c])===0) return h2; } }
+                        return -1;
+                    }
+                    var idx={
+                        actividad:findCol(['actividad']),
+                        tipo:findCol(['tipo']),
+                        partida:findCol(['partida']),
+                        familia:findCol(['familia']),
+                        descripcion:findCol(['descripcion','description','concepto','detalle','descripcion del gasto']),
+                        fecha:findCol(['fecha','date','fch']),
+                        gasto:findCol(['gasto','gastado','importe','monto','total','costo','valor'])
+                    };
+                    var list=loadGastos(); var n=0;
+                    for(var r=1;r<rows.length;r++){
+                        var row=rows[r]; if(row.length<2) continue;
+                        list.push({
+                            id:uid(),
+                            proyecto:OBRA_SEL,
+                            actividad: idx.actividad>=0? row[idx.actividad] : 'CD',
+                            tipo: idx.tipo>=0? row[idx.tipo] : 'MAT',
+                            partida: idx.partida>=0? row[idx.partida] : '',
+                            familia: idx.familia>=0? row[idx.familia] : '',
+                            descripcion: idx.descripcion>=0? row[idx.descripcion] : '',
+                            fecha: idx.fecha>=0? parseFechaCSV(row[idx.fecha]) : new Date().toISOString().slice(0,10),
+                            gasto: idx.gasto>=0? parseFloat(String(row[idx.gasto]).replace(/[^0-9.-]/g,''))||0 : 0,
+                            comprobante:{tipo:'nota'}, evidencia:[],
+                            proveedor:'Importación CSV', proveedorId:localStorage.getItem('usuario')||'',
+                            estatus:'aceptado', fechaEnvio:new Date().toISOString(), fechaRevision:new Date().toISOString(), motivoRechazo:null
+                        });
+                        n++;
+                    }
+                    localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                    showToast('✓ '+n+' gastos importados a "'+OBRA_SEL+'"');
+                    renderTodo();
+                }catch(e){ showToast('Error al leer CSV: '+e.message); }
+            };
+            reader.readAsText(file,'UTF-8');
+        }
+        function eliminarTodoGastado(){
+            if(!OBRA_SEL){ showToast('Selecciona una obra primero'); return; }
+            var list=loadGastos();
+            var n=list.filter(function(g){return g.proyecto===OBRA_SEL;}).length;
+            if(n===0){ showToast('No hay gastos de "'+OBRA_SEL+'"'); return; }
+            confirmarModal('Eliminar todo lo gastado','¿Eliminar los <b>'+n+'</b> gastos de "<b>'+escapeHtml(OBRA_SEL)+'</b>"?','Esta acción no se puede deshacer.',function(){
+                var restantes=list.filter(function(g){return g.proyecto!==OBRA_SEL;});
+                localStorage.setItem('fyttsa_gastos',JSON.stringify(restantes));
+                showToast(n+' gastos eliminados de '+OBRA_SEL);
+                renderTodo();
+            });
         }
 
         // ===== Filtros de lo gastado / lo cobrado / matriz de gastos =====
@@ -793,6 +919,9 @@
             var val=parseNum(rawVal);
             if(!val) delete p[OBRA_SEL][fam]; else p[OBRA_SEL][fam]=val;
             saveProyectados(p);
+            var m=loadProyMeta(); if(!m[OBRA_SEL])m[OBRA_SEL]={};
+            m[OBRA_SEL][fam]={fecha:new Date().toISOString(), usuario:currentUser()};
+            saveProyMeta(m);
             showToast('Proyectado de '+fam+' guardado');
             renderTodo();
         }
