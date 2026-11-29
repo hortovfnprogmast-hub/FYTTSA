@@ -631,6 +631,25 @@
             margin-left: auto;
         }
         .detail-file-item a:hover { text-decoration: underline; }
+
+        /* === Revisión de gastos (badges + mini botones) === */
+        .badge-success, .badge-danger, .badge-warning, .badge-info {
+            display: inline-block; padding: 3px 9px; border-radius: 10px; font-size: 10.5px; font-weight: 700;
+        }
+        .badge-success { background: #dcfce7; color: #166534; }
+        .badge-danger  { background: #fee2e2; color: #991b1b; }
+        .badge-warning { background: #fef3c7; color: #92400e; }
+        .badge-info    { background: #e0e7ff; color: #3730a3; }
+        .btn-mini {
+            display: inline-flex; align-items: center; gap: 4px; padding: 5px 9px;
+            border-radius: 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+            border: 1px solid var(--border-color); background: white; color: var(--text-main);
+            font-family: inherit;
+        }
+        .btn-mini i { width: 13px; height: 13px; }
+        .btn-mini.btn-ok  { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+        .btn-mini.btn-no  { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+        .btn-mini:hover { opacity: .85; }
     </style>
 
     <!-- Firebase SDK + FYTTSA shared data helper -->
@@ -935,6 +954,9 @@ function fyttsa_applyPrivilegeMenu() {
                 <button class="tab-btn" data-tab="misgastos">
                     <i data-lucide="list-checks"></i> Mis Gastos
                 </button>
+                <button class="tab-btn" data-tab="revision">
+                    <i data-lucide="check-square"></i> Revisión
+                </button>
                 <button class="tab-btn" data-tab="dashboard">
                     <i data-lucide="bar-chart-3"></i> Dashboard
                 </button>
@@ -1076,6 +1098,46 @@ function fyttsa_applyPrivilegeMenu() {
                             <tbody id="tbody-misgastos">
                                 <tr><td colspan="10" class="empty-row">No hay gastos registrados.</td></tr>
                             </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============ TAB REVISIÓN ============ -->
+            <div class="tab-content" id="content-revision">
+                <!-- Importar CSV -->
+                <div class="card" style="margin-bottom:18px;">
+                    <h3 class="card-title"><i data-lucide="upload-cloud"></i> Importar gastos desde CSV</h3>
+                    <p style="color:var(--text-muted); font-size:12px; margin-bottom:12px;">
+                        Carga tus horas/gastos adelantados en Excel. Formato <strong>CSV UTF-8 (delimitado por comas)</strong> con columnas: proyecto, actividad, tipo, partida, familia, descripción, fecha, gasto.
+                    </p>
+                    <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                        <input type="file" id="csv-file" accept=".csv,text/csv" style="font-size:13px;">
+                        <button class="btn-secondary" id="btn-import-csv" style="padding:8px 16px; border-radius:10px; border:1px solid var(--border-color); background:white; cursor:pointer; font-weight:600;">
+                            <i data-lucide="file-up"></i> Importar CSV
+                        </button>
+                        <button class="btn-secondary" id="btn-descargar-plantilla" style="padding:8px 16px; border-radius:10px; border:1px solid var(--border-color); background:white; cursor:pointer; font-weight:600;">
+                            <i data-lucide="download"></i> Descargar plantilla
+                        </button>
+                        <span id="csv-result" style="font-size:12px; font-weight:600;"></span>
+                    </div>
+                </div>
+
+                <!-- Revisión de gastos de proveedores -->
+                <div class="card">
+                    <h3 class="card-title"><i data-lucide="check-square"></i> Gastos de proveedores por revisar</h3>
+                    <p style="color:var(--text-muted); font-size:12px; margin-bottom:14px;">
+                        Revisa los gastos que han subido los proveedores. Al <strong>aceptar</strong> se registra la fecha automáticamente; al <strong>rechazar</strong> debes capturar el motivo.
+                    </p>
+                    <div style="overflow-x:auto;">
+                        <table class="data-table" id="table-revision">
+                            <thead>
+                                <tr>
+                                    <th>Proveedor</th><th>Proyecto</th><th>Fecha</th><th>Familia</th>
+                                    <th>Descripción</th><th>Gasto</th><th>Comprob.</th><th>Evid.</th><th>Estatus</th><th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbody-revision"></tbody>
                         </table>
                     </div>
                 </div>
@@ -2018,6 +2080,204 @@ function fyttsa_applyPrivilegeMenu() {
         });
 
         // =====================================================
+        // 9b. REVISIÓN DE GASTOS DE PROVEEDORES + IMPORTAR CSV
+        // =====================================================
+        var GASTOS_STORE = 'fyttsa_gastos';
+        function loadGastosStore() { try { return JSON.parse(localStorage.getItem(GASTOS_STORE) || '[]'); } catch(e){ return []; } }
+        function saveGastosStore(l){ localStorage.setItem(GASTOS_STORE, JSON.stringify(l)); }
+        function fmtMoneyR(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+        function fmtFechaR(f){ if(!f) return ''; var d=new Date(f); if(isNaN(d)) return f; return d.toLocaleDateString('es-MX'); }
+
+        function renderRevision(){
+            var list = loadGastosStore().slice().sort(function(a,b){
+                // pendientes primero, luego por fecha de envío
+                var order = {pendiente:0, aceptado:1, rechazado:2, borrador:3};
+                var oa = order[a.estatus]||9, ob = order[b.estatus]||9;
+                if(oa!==ob) return oa-ob;
+                return (b.fechaEnvio||'').localeCompare(a.fechaEnvio||'');
+            });
+            var tb = document.getElementById('tbody-revision');
+            if(!tb) return;
+            if(!list.length){
+                tb.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:30px;color:var(--text-muted);"><div style="display:flex;flex-direction:column;align-items:center;gap:8px;"><i data-lucide="inbox" style="width:36px;height:36px;opacity:.4"></i>Sin gastos para revisar. Los proveedores enviarán sus gastos desde <strong>Proveedor · Gastos</strong>.</div></td></tr>';
+                lucide.createIcons(); return;
+            }
+            tb.innerHTML = list.map(function(g){
+                var comp = g.comprobante ? (g.comprobante.tipo==='factura'?'PDF+XML':'Nota') : '—';
+                var ev = g.evidencia ? g.evidencia.length : 0;
+                var badge = g.estatus==='aceptado' ? '<span class="badge-success">Aceptado</span>' :
+                            g.estatus==='rechazado' ? '<span class="badge-danger">Rechazado</span>' :
+                            g.estatus==='pendiente' ? '<span class="badge-warning">Pendiente</span>' :
+                            '<span class="badge-info">Borrador</span>';
+                var extra = '';
+                if(g.estatus==='aceptado' && g.fechaRevision) extra = '<div style="font-size:10px;color:var(--success);margin-top:3px;">Aceptado: '+fmtFechaR(g.fechaRevision)+'</div>';
+                if(g.estatus==='rechazado' && g.motivoRechazo) extra = '<div style="font-size:10px;color:var(--danger);margin-top:3px;font-style:italic;">'+escapeHtml(g.motivoRechazo)+'</div>';
+                var acciones = '';
+                if(g.estatus==='pendiente' || g.estatus==='borrador'){
+                    acciones = '<button class="btn-mini btn-ok" onclick="aceptarGasto(\''+g.id+'\')"><i data-lucide="check"></i> Aceptar</button> '+
+                               '<button class="btn-mini btn-no" onclick="abrirRechazo(\''+g.id+'\')"><i data-lucide="x"></i> Rechazar</button>';
+                } else {
+                    acciones = '<button class="btn-mini" onclick="reabrirGasto(\''+g.id+'\')"><i data-lucide="rotate-ccw"></i> Reabrir</button>';
+                }
+                return '<tr><td>'+escapeHtml(g.proveedor||'—')+'</td><td>'+escapeHtml(g.proyecto)+'</td><td>'+fmtFechaR(g.fecha)+'</td>'+
+                    '<td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td style="text-align:right">$'+fmtMoneyR(g.gasto)+'</td>'+
+                    '<td>'+comp+'</td><td style="text-align:center">'+ev+'</td><td>'+badge+extra+'</td><td style="white-space:nowrap">'+acciones+'</td></tr>';
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function aceptarGasto(id){
+            var list = loadGastosStore();
+            var g = list.find(function(x){return x.id===id;});
+            if(!g) return;
+            g.estatus = 'aceptado';
+            g.fechaRevision = new Date().toISOString(); // fecha automática de aceptación
+            g.motivoRechazo = null;
+            saveGastosStore(list);
+            renderRevision();
+            // notificación simple
+            var n = document.createElement('div');
+            n.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#10b981;color:white;padding:12px 22px;border-radius:12px;font-size:13px;font-weight:600;z-index:1000;';
+            n.textContent = 'Gasto aceptado · fecha: ' + fmtFechaR(g.fechaRevision);
+            document.body.appendChild(n);
+            setTimeout(function(){ n.remove(); }, 2200);
+        }
+
+        function abrirRechazo(id){
+            // modal sencillo para capturar motivo
+            var old = document.getElementById('modal-rechazo'); if(old) old.remove();
+            var ov = document.createElement('div');
+            ov.id = 'modal-rechazo';
+            ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:2000;';
+            ov.innerHTML = '<div style="background:white;border-radius:16px;padding:24px;max-width:420px;width:90%;font-family:Inter,sans-serif;">'+
+                '<h3 style="font-size:16px;font-weight:700;margin-bottom:6px;color:#1e293b;">Rechazar gasto</h3>'+
+                '<p style="font-size:12px;color:#64748b;margin-bottom:12px;">Indica el motivo del rechazo. El proveedor lo verá.</p>'+
+                '<textarea id="motivo-rechazo" style="width:100%;min-height:80px;padding:10px;border:1px solid #e2e8f0;border-radius:10px;font-family:inherit;font-size:13px;" placeholder="Ej. Falta evidencia fotográfica, importe no coincide con XML..."></textarea>'+
+                '<div style="display:flex;gap:10px;margin-top:14px;justify-content:flex-end;">'+
+                '<button onclick="document.getElementById(\'modal-rechazo\').remove()" style="padding:9px 16px;border:1px solid #e2e8f0;border-radius:10px;background:white;cursor:pointer;font-weight:600;">Cancelar</button>'+
+                '<button id="btn-conf-rechazo" style="padding:9px 16px;border:none;border-radius:10px;background:#ef4444;color:white;cursor:pointer;font-weight:600;">Confirmar rechazo</button></div></div>';
+            document.body.appendChild(ov);
+            document.getElementById('btn-conf-rechazo').addEventListener('click', function(){
+                var motivo = document.getElementById('motivo-rechazo').value.trim();
+                if(!motivo){ alert('Captura el motivo del rechazo'); return; }
+                rechazarGasto(id, motivo);
+                ov.remove();
+            });
+        }
+
+        function rechazarGasto(id, motivo){
+            var list = loadGastosStore();
+            var g = list.find(function(x){return x.id===id;});
+            if(!g) return;
+            g.estatus = 'rechazado';
+            g.motivoRechazo = motivo;
+            g.fechaRevision = new Date().toISOString();
+            saveGastosStore(list);
+            renderRevision();
+            var n = document.createElement('div');
+            n.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#ef4444;color:white;padding:12px 22px;border-radius:12px;font-size:13px;font-weight:600;z-index:1000;';
+            n.textContent = 'Gasto rechazado';
+            document.body.appendChild(n);
+            setTimeout(function(){ n.remove(); }, 2200);
+        }
+
+        function reabrirGasto(id){
+            var list = loadGastosStore();
+            var g = list.find(function(x){return x.id===id;});
+            if(!g) return;
+            g.estatus = 'pendiente'; g.fechaRevision = null; g.motivoRechazo = null;
+            saveGastosStore(list); renderRevision();
+        }
+
+        // ===== Importar CSV UTF-8 (delimitado por comas) =====
+        function parseCSV(text){
+            var rows = [];
+            var lines = text.replace(/\r\n/g,'\n').split('\n');
+            for(var i=0;i<lines.length;i++){
+                var line = lines[i];
+                if(!line.trim()) continue;
+                // split simple por coma (acepta comillas dobles)
+                var cells = [], cur='', inq=false;
+                for(var j=0;j<line.length;j++){
+                    var ch=line[j];
+                    if(ch==='"'){ inq=!inq; }
+                    else if(ch===',' && !inq){ cells.push(cur); cur=''; }
+                    else { cur+=ch; }
+                }
+                cells.push(cur);
+                rows.push(cells.map(function(c){return c.trim();}));
+            }
+            return rows;
+        }
+
+        function importarCSV(){
+            var input = document.getElementById('csv-file');
+            var file = input.files[0];
+            var res = document.getElementById('csv-result');
+            if(!file){ res.style.color='#ef4444'; res.textContent='Selecciona un archivo CSV'; return; }
+            var reader = new FileReader();
+            reader.onload = function(){
+                try{
+                    var rows = parseCSV(reader.result);
+                    if(rows.length < 2){ res.style.color='#ef4444'; res.textContent='CSV vacío o sin datos'; return; }
+                    var header = rows[0].map(function(h){return h.toLowerCase();});
+                    var idx = { proyecto:-1, actividad:-1, tipo:-1, partida:-1, familia:-1, descripcion:-1, fecha:-1, gasto:-1 };
+                    Object.keys(idx).forEach(function(k){ idx[k] = header.indexOf(k); });
+                    var list = loadGastosStore();
+                    var importados = 0, errores = 0;
+                    for(var r=1;r<rows.length;r++){
+                        var row = rows[r];
+                        if(row.length < 2) continue;
+                        var g = {
+                            id: Date.now().toString(36)+r,
+                            proyecto: idx.proyecto>=0? row[idx.proyecto] : OBRAS[0],
+                            actividad: idx.actividad>=0? row[idx.actividad] : 'CD',
+                            tipo: idx.tipo>=0? row[idx.tipo] : 'MAT',
+                            partida: idx.partida>=0? row[idx.partida] : '',
+                            familia: idx.familia>=0? row[idx.familia] : '',
+                            descripcion: idx.descripcion>=0? row[idx.descripcion] : '',
+                            fecha: idx.fecha>=0? row[idx.fecha] : new Date().toISOString().slice(0,10),
+                            gasto: idx.gasto>=0? parseFloat(String(row[idx.gasto]).replace(/[^0-9.-]/g,''))||0 : 0,
+                            comprobante: {tipo:'nota'}, evidencia: [],
+                            proveedor: 'Importación CSV', proveedorId: localStorage.getItem('usuario')||'',
+                            estatus: 'aceptado', // importación directa ya aceptada
+                            fechaEnvio: new Date().toISOString(), fechaRevision: new Date().toISOString(), motivoRechazo: null
+                        };
+                        list.push(g); importados++;
+                    }
+                    saveGastosStore(list);
+                    res.style.color = '#10b981';
+                    res.textContent = '✓ ' + importados + ' gastos importados y aceptados';
+                    input.value = '';
+                    renderRevision();
+                } catch(e){
+                    res.style.color='#ef4444'; res.textContent='Error al leer CSV: '+e.message;
+                }
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function descargarPlantilla(){
+            var csv = 'proyecto,actividad,tipo,partida,familia,descripcion,fecha,gasto\n';
+            csv += '3B Industria Tultepec,CD,MAT,ALBAÑILERIA,MATALBAÑILERIA,12 m3 concreto FC250,2026-08-10,30948.00\n';
+            csv += '3B Industria Tultepec,CI,IND,INDIRECTOS,INDIRECTOS,40 litros diesel generador,2026-08-18,1079.60\n';
+            csv += '3B Industria Tultepec,CD,MOO,NOMINA,MOONOMINA,Nomina semana 34,2026-08-22,42070.10\n';
+            var blob = new Blob(['\ufeff'+csv], {type:'text/csv;charset=utf-8'});
+            var a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'plantilla_gastos_fyttsa.csv';
+            document.body.appendChild(a); a.click(); a.remove();
+        }
+
+        // Conectar botones de CSV
+        document.addEventListener('DOMContentLoaded', function(){
+            var bi = document.getElementById('btn-import-csv');
+            if(bi) bi.addEventListener('click', importarCSV);
+            var bd = document.getElementById('btn-descargar-plantilla');
+            if(bd) bd.addEventListener('click', descargarPlantilla);
+        });
+
+        // =====================================================
         // 10. TABS
         // =====================================================
         function switchTab(tabName) {
@@ -2028,6 +2288,7 @@ function fyttsa_applyPrivilegeMenu() {
             if (btn) btn.classList.add('active');
             if (content) content.classList.add('active');
             if (tabName === 'misgastos') renderMisGastos();
+            else if (tabName === 'revision') renderRevision();
             else if (tabName === 'dashboard') renderDashboard();
         }
         document.querySelectorAll('.tab-btn').forEach(btn => {

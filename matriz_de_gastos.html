@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Matriz de Gastos | FYTTSA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-color); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:white; border-bottom:1px solid var(--border-color); z-index:50; flex-shrink:0; }
+        .header-left { display:flex; align-items:center; gap:15px; }
+        .menu-btn { background:none; border:none; cursor:pointer; color:var(--text-main); padding:5px; }
+        .header-title { margin:0; font-size:15px; font-weight:700; color:var(--primary-blue); display:none; }
+        @media (min-width:768px){ .header-title{ display:block; } }
+        .header-right { display:flex; align-items:center; gap:12px; }
+        .user-initial { width:35px; height:35px; border-radius:50%; background:var(--primary-blue); color:white; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; }
+        .main-layout { display:flex; flex:1; overflow:hidden; }
+        .sidebar { width:260px; background:white; border-right:1px solid var(--border-color); overflow-y:auto; transition:transform .3s ease; flex-shrink:0; }
+        @media (max-width:768px){ .sidebar{ position:fixed; height:calc(100vh - 60px); transform:translateX(-100%); z-index:40; } .sidebar.open{ transform:translateX(0); } .header-title{ display:none; } }
+        .content { flex:1; padding:24px; overflow-y:auto; }
+        @media (max-width:768px){ .content{ padding:16px; } }
+        .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:6px; }
+        .page-title i { width:28px; height:28px; }
+        .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:18px; }
+        .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .filter-bar select, .filter-bar input { padding:8px 12px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:white; }
+        .card { background:white; border-radius:18px; padding:20px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); margin-bottom:16px; }
+        .card-title { font-size:15px; font-weight:700; color:var(--text-main); margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+        .card-title i { color:var(--primary-blue); width:20px; height:20px; }
+        .kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin-bottom:16px; }
+        .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
+        .kpi-value { font-size:20px; font-weight:800; color:var(--text-main); }
+        .kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; }
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:12px; }
+        th,td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--border-color); white-space:nowrap; }
+        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:10px; position:sticky; top:0; }
+        td.acum { font-weight:700; color:var(--primary-blue); }
+        td.money { text-align:right; }
+        tr.total-row td { background:var(--light-blue); font-weight:800; border-top:2px solid var(--primary-blue); }
+        tr:hover td { background:#fafbfc; }
+        .empty-state { text-align:center; padding:30px 20px; color:var(--text-muted); }
+        .empty-state i { width:40px; height:40px; margin-bottom:10px; opacity:.4; }
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:white; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transition:opacity .25s; pointer-events:none; }
+        .toast.show{ opacity:1; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left"><button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button><h1 class="header-title">FYTTSA</h1></div>
+        <div class="header-right"><div class="user-initial" id="user-initial">U</div></div>
+    </header>
+    <script>try{lucide.createIcons()}catch(e){}</script>
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="content">
+            <div class="page-title"><i data-lucide="table"></i> Matriz de Gastos</div>
+            <div class="page-subtitle">Visualiza por obra lo que llevas gastado. Solo se consideran los gastos aceptados.</div>
+
+            <div class="filter-bar">
+                <select id="f-obra"><option value="">(Todas las obras)</option></select>
+                <select id="f-familia"><option value="">(Todas las familias)</option></select>
+                <input type="date" id="f-desde">
+                <input type="date" id="f-hasta">
+                <button class="btn" onclick="render()" style="background:var(--primary-blue);color:white;border:none;padding:8px 14px;border-radius:10px;font-weight:600;cursor:pointer"><i data-lucide="filter"></i> Aplicar</button>
+            </div>
+
+            <div class="kpi-row" id="kpi-row"></div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="table-properties"></i> Matriz de ingresos y gastos</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>#</th><th>Proyecto</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gastado</th><th class="money">Acumulado</th></tr></thead>
+                        <tbody id="tbody-matriz"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="bar-chart-3"></i> Resumen por obra</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Obra</th><th class="money">Nº gastos</th><th class="money">Total gastado</th><th class="money">% del total</th></tr></thead>
+                        <tbody id="tbody-resumen"></tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>
+        function _fyttsa_applyMenuVisibility(){var p=String(localStorage.getItem('privilegio')||'1').trim();var sb=document.getElementById('sidebar');if(!sb)return;var allowed={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};var a=allowed[p]||allowed['1'];sb.querySelectorAll('.sidebar-section').forEach(function(s){var sn=(s.getAttribute('data-section')||'').trim();if(!sn){var t=s.querySelector('.section-title');if(t)sn=t.textContent.trim();}s.style.display=(a.indexOf(sn)!==-1)?'':'none';});}
+        function _fyttsa_applyActiveStyle(){var a=document.querySelector('.nav-item.active');if(a){a.style.setProperty('background-color','#e8e8e8','important');a.style.setProperty('color','#000000','important');a.style.setProperty('font-weight','700','important');a.style.setProperty('border-left','4px solid #000000','important');a.style.setProperty('border-radius','8px','important');}}
+        function fyttsa_applyPrivilegeMenu(){_fyttsa_applyMenuVisibility();}
+        (function(){var s=false;function st(){if(s)return;s=true;setInterval(_fyttsa_applyActiveStyle,300);}document.addEventListener('DOMContentLoaded',st);var sb=document.getElementById('sidebar');if(sb&&window.MutationObserver){new MutationObserver(function(){_fyttsa_applyMenuVisibility();st();}).observe(sb,{childList:true,subtree:true});}})();
+        function showToast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+        function cerrarSesion(){localStorage.clear();window.location.href='index.html';}
+
+        var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
+        var FAMILIAS=['MATALBAÑILERIA','EYHARRENDAMIENTO','INDIRECTOS','SINDICATOS','SUBALBAÑILERIA','SUBESTRUCTURA','MATELECTRICO','MATHIDROSANITARIO','SUBHERRERIAS','SUBCANCELERIA','SUBACABADOS','SUBELECTRICO','SUBHIDROSANITARIO','MATACABADOS','MATCARPINTERIA','MAT ESTRUCTURA','MAQUINARIA','EQUIPO','ESTRUCTURA','ALBAÑILERIA','HIDROSANITARIO'];
+
+        function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
+        function fmtMoney(n){return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});}
+        function fmtFecha(f){if(!f)return '';var d=new Date(f);if(isNaN(d))return f;return d.toLocaleDateString('es-MX');}
+        function escapeHtml(s){if(s===null||s===undefined)return '';return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+        function filtrar(){
+            var all=loadGastos().filter(function(g){return g.estatus==='aceptado';});
+            var obra=document.getElementById('f-obra').value;
+            var fam=document.getElementById('f-familia').value;
+            var desde=document.getElementById('f-desde').value;
+            var hasta=document.getElementById('f-hasta').value;
+            return all.filter(function(g){
+                if(obra && g.proyecto!==obra) return false;
+                if(fam && g.familia!==fam) return false;
+                if(desde && g.fecha && g.fecha<desde) return false;
+                if(hasta && g.fecha && g.fecha>hasta) return false;
+                return true;
+            }).sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+        }
+
+        function render(){
+            var list=filtrar();
+            var tb=document.getElementById('tbody-matriz');
+            if(!list.length){
+                tb.innerHTML='<tr><td colspan="10"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin gastos aceptados para este filtro.<br>Los gastos que suban los proveedores aparecerán aquí una vez aceptados.</div></div></td></tr>';
+            } else {
+                var acum=0, rows='';
+                list.forEach(function(g,i){
+                    acum+=g.gasto;
+                    rows+='<tr><td>'+(i+1)+'</td><td>'+escapeHtml(g.proyecto)+'</td><td>'+escapeHtml(g.actividad)+'</td><td>'+escapeHtml(g.tipo)+'</td><td>'+escapeHtml(g.partida)+'</td><td>'+escapeHtml(g.familia)+'</td><td>'+escapeHtml(g.descripcion)+'</td><td>'+fmtFecha(g.fecha)+'</td><td class="money">$'+fmtMoney(g.gasto)+'</td><td class="money acum">$'+fmtMoney(acum)+'</td></tr>';
+                });
+                rows+='<tr class="total-row"><td colspan="8">TOTAL</td><td class="money">$'+fmtMoney(acum)+'</td><td class="money">$'+fmtMoney(acum)+'</td></tr>';
+                tb.innerHTML=rows;
+            }
+            // KPIs
+            var total=list.reduce(function(s,g){return s+g.gasto;},0);
+            var nObras=new Set(list.map(function(g){return g.proyecto;})).size;
+            var porFam={};
+            list.forEach(function(g){porFam[g.familia]=(porFam[g.familia]||0)+g.gasto;});
+            var topFam=Object.keys(porFam).sort(function(a,b){return porFam[b]-porFam[a];})[0]||'—';
+            document.getElementById('kpi-row').innerHTML=
+                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total gastado</div></div>'+
+                '<div class="kpi-card"><div class="kpi-value">'+list.length+'</div><div class="kpi-label">Gastos aceptados</div></div>'+
+                '<div class="kpi-card"><div class="kpi-value">'+nObras+'</div><div class="kpi-label">Obras con gasto</div></div>'+
+                '<div class="kpi-card"><div class="kpi-value" style="font-size:14px">'+escapeHtml(topFam)+'</div><div class="kpi-label">Familia top</div></div>';
+            // Resumen por obra
+            var porObra={};
+            list.forEach(function(g){porObra[g.proyecto]=(porObra[g.proyecto]||0)+g.gasto;});
+            var obList=Object.keys(porObra).sort(function(a,b){return porObra[b]-porObra[a];});
+            var tr=document.getElementById('tbody-resumen');
+            if(!obList.length){ tr.innerHTML='<tr><td colspan="4"><div class="empty-state">Sin datos.</div></td></tr>'; }
+            else {
+                var cnt={}; list.forEach(function(g){cnt[g.proyecto]=(cnt[g.proyecto]||0)+1;});
+                tr.innerHTML=obList.map(function(o){
+                    return '<tr><td>'+escapeHtml(o)+'</td><td class="money">'+cnt[o]+'</td><td class="money">$'+fmtMoney(porObra[o])+'</td><td class="money">'+(total?(porObra[o]/total*100).toFixed(1):0)+'%</td></tr>';
+                }).join('')+'<tr class="total-row"><td>TOTAL</td><td class="money">'+list.length+'</td><td class="money">$'+fmtMoney(total)+'</td><td class="money">100%</td></tr>';
+            }
+            lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded',function(){
+            var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
+            var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
+            document.getElementById('f-obra').innerHTML='<option value="">(Todas las obras)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            document.getElementById('f-familia').innerHTML='<option value="">(Todas las familias)</option>'+FAMILIAS.map(function(f){return '<option>'+f+'</option>';}).join('');
+            fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-matriz-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
+            var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
+            render();
+        });
+    </script>
+</body>
+</html>
