@@ -77,19 +77,6 @@
         .foto-grid img { width:100%; border-radius:10px; border:1px solid var(--border-color); }
         .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; }
 
-        /* === Filtro por columna (estilo Excel) === */
-        th { position:sticky; top:0; z-index:5; }
-        .col-filt-btn { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; margin-left:4px; border:none; background:transparent; cursor:pointer; color:var(--text-muted); border-radius:4px; vertical-align:middle; padding:0; }
-        .col-filt-btn:hover { background:var(--border-color); color:var(--primary-blue); }
-        .col-filt-btn.active { color:var(--primary-blue); }
-        .col-filt-btn i { width:13px; height:13px; }
-        .col-filt-pop { position:fixed; z-index:2100; background:white; border:1px solid var(--border-color); border-radius:12px; box-shadow:0 12px 32px rgba(0,0,0,.18); padding:10px; min-width:200px; max-height:300px; overflow-y:auto; font-family:'Inter',sans-serif; }
-        .col-filt-pop .cf-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; padding-bottom:6px; border-bottom:1px solid var(--border-color); }
-        .col-filt-pop .cf-head strong { font-size:12px; color:var(--text-main); text-transform:none; }
-        .col-filt-pop .cf-all { font-size:11px; color:var(--primary-blue); cursor:pointer; font-weight:700; background:none; border:none; }
-        .col-filt-pop label { display:flex; align-items:center; gap:7px; padding:4px 2px; font-size:12px; color:var(--text-main); cursor:pointer; text-transform:none; font-weight:400; }
-        .col-filt-pop label input { width:14px; height:14px; }
-
         /* === Modal de edición de gasto === */
         .edit-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
         .edit-grid .full { grid-column:1/-1; }
@@ -162,24 +149,23 @@
                     <table>
                         <thead><tr>
                             <th>#</th>
-                            <th>Proyecto <button class="col-filt-btn" data-col="proyecto" onclick="abrirColFiltro('proyecto',this)"><i data-lucide="filter"></i></button></th>
-                            <th>Act. <button class="col-filt-btn" data-col="actividad" onclick="abrirColFiltro('actividad',this)"><i data-lucide="filter"></i></button></th>
-                            <th>Tipo <button class="col-filt-btn" data-col="tipo" onclick="abrirColFiltro('tipo',this)"><i data-lucide="filter"></i></button></th>
-                            <th>Partida <button class="col-filt-btn" data-col="partida" onclick="abrirColFiltro('partida',this)"><i data-lucide="filter"></i></button></th>
-                            <th>Familia <button class="col-filt-btn" data-col="familia" onclick="abrirColFiltro('familia',this)"><i data-lucide="filter"></i></button></th>
+                            <th>Proyecto</th>
+                            <th>Act.</th>
+                            <th>Tipo</th>
+                            <th>Partida</th>
+                            <th>Familia</th>
                             <th>Descripción</th>
                             <th>Fecha</th>
                             <th class="money">Gastado</th>
                             <th class="money">Acum.</th>
                             <th>Comprob.</th>
                             <th>Evidencia</th>
-                            <th>Estatus <button class="col-filt-btn" data-col="estatus" onclick="abrirColFiltro('estatus',this)"><i data-lucide="filter"></i></button></th>
-                            <th>Acción</th>
+                            <th>Estatus</th>
+                            <th style="text-align:center;">Acción</th>
                         </tr></thead>
                         <tbody id="tbody-matriz"></tbody>
                     </table>
                 </div>
-                <div id="col-filt-pop" class="col-filt-pop" style="display:none"></div>
             </div>
 
             <div class="card">
@@ -216,10 +202,7 @@
         function escapeHtml(s){if(s===null||s===undefined)return '';return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
         function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 
-        // Filtros por columna (estilo Excel): null = mostrar todos; array = solo los valores marcados.
-        var COL_FILTROS = { proyecto:null, actividad:null, tipo:null, partida:null, familia:null, estatus:null };
-        function cellVal(g, col){ return g[col]==null ? '' : String(g[col]); }
-        function filtrar(except){
+        function filtrar(){
             var all=loadGastos();
             var obra=document.getElementById('f-obra').value;
             var fam=document.getElementById('f-familia').value;
@@ -233,61 +216,15 @@
                 if(est && g.estatus!==est) return false;
                 if(desde && g.fecha && g.fecha<desde) return false;
                 if(hasta && g.fecha && g.fecha>hasta) return false;
-                for(var col in COL_FILTROS){
-                    if(col===except) continue;
-                    var sel=COL_FILTROS[col];
-                    if(sel && sel.length && sel.indexOf(cellVal(g,col))===-1) return false;
-                }
                 if(q){
-                    var hay=(cellVal(g,'proyecto')+' '+cellVal(g,'actividad')+' '+cellVal(g,'tipo')+' '+cellVal(g,'partida')+' '+cellVal(g,'familia')+' '+cellVal(g,'descripcion')+' '+cellVal(g,'fecha')+' '+cellVal(g,'gasto')+' '+cellVal(g,'estatus')).toLowerCase();
+                    var hay=((g.proyecto||'')+' '+(g.actividad||'')+' '+(g.tipo||'')+' '+(g.partida||'')+' '+(g.familia||'')+' '+(g.descripcion||'')+' '+(g.fecha||'')+' '+(g.gasto||'')+' '+(g.estatus||'')).toLowerCase();
                     if(hay.indexOf(q)===-1) return false;
                 }
                 return true;
             }).sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
         }
-        function valoresColumna(col){
-            var datos=filtrar(col); var set={};
-            datos.forEach(function(g){ var v=cellVal(g,col); if(!(v in set)) set[v]=1; });
-            return Object.keys(set).sort(function(a,b){return a.localeCompare(b);});
-        }
-        function abrirColFiltro(col, btn){
-            var pop=document.getElementById('col-filt-pop');
-            var sel=COL_FILTROS[col]; var vals=valoresColumna(col);
-            document.querySelectorAll('.col-filt-btn').forEach(function(b){b.classList.remove('active');});
-            if(sel && sel.length) btn.classList.add('active');
-            var html='<div class="cf-head"><strong>'+escapeHtml(col.toUpperCase())+'</strong><button class="cf-all" onclick="marcarTodosCol(\''+col+'\')">Seleccionar todo</button></div>';
-            if(!vals.length) html+='<div style="font-size:12px;color:var(--text-muted);padding:6px 2px;">Sin valores</div>';
-            vals.forEach(function(v){
-                var checked=(!sel || sel.length===0 || sel.indexOf(v)!==-1)?'checked':'';
-                html+='<label><input type="checkbox" value="'+escapeHtml(v)+'" '+checked+'> '+(escapeHtml(v)||'(vacío)')+'</label>';
-            });
-            html+='<div class="modal-actions"><button class="btn-act" onclick="cerrarColFiltro()">Cancelar</button><button class="btn-act" onclick="aplicarColFiltro(\''+col+'\')" style="background:var(--primary-blue);color:white;border:none;">Aplicar</button></div>';
-            pop.innerHTML=html; pop.style.display='block';
-            var r=btn.getBoundingClientRect(); var left=r.left;
-            if(left+230>window.innerWidth) left=window.innerWidth-240;
-            pop.style.left=Math.max(8,left)+'px'; pop.style.top=(r.bottom+6)+'px';
-            lucide.createIcons();
-        }
-        function marcarTodosCol(col){ var pop=document.getElementById('col-filt-pop'); pop.querySelectorAll('input[type=checkbox]').forEach(function(c){c.checked=true;}); }
-        function aplicarColFiltro(col){
-            var pop=document.getElementById('col-filt-pop');
-            var boxes=pop.querySelectorAll('input[type=checkbox]');
-            var marcados=[]; boxes.forEach(function(c){ if(c.checked) marcados.push(c.value); });
-            COL_FILTROS[col]=(marcados.length===0 || marcados.length===boxes.length)? null : marcados;
-            cerrarColFiltro(); refreshColFiltButtons(); render();
-        }
-        function refreshColFiltButtons(){
-            document.querySelectorAll('.col-filt-btn').forEach(function(b){
-                var c=b.getAttribute('data-col');
-                var sel=COL_FILTROS[c];
-                b.classList.toggle('active', !!(sel && sel.length));
-            });
-        }
-        function cerrarColFiltro(){ var pop=document.getElementById('col-filt-pop'); if(pop){ pop.style.display='none'; pop.innerHTML=''; } }
         function limpiarFiltros(){
             ['f-obra','f-familia','f-estatus','f-desde','f-hasta','f-buscar'].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=''; });
-            for(var c in COL_FILTROS) COL_FILTROS[c]=null;
-            document.querySelectorAll('.col-filt-btn').forEach(function(b){b.classList.remove('active');});
             render();
         }
 
@@ -335,12 +272,10 @@
             var total=list.reduce(function(s,g){return s+g.gasto;},0);
             var nAcept=list.filter(function(g){return g.estatus==='aceptado';}).length;
             var nPend=list.filter(function(g){return g.estatus==='pendiente'||g.estatus==='borrador';}).length;
-            var nObras=new Set(list.map(function(g){return g.proyecto;})).size;
             document.getElementById('kpi-row').innerHTML=
                 '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total (filtro)</div></div>'+
                 '<div class="kpi-card" style="border-left-color:var(--success)"><div class="kpi-value">'+nAcept+'</div><div class="kpi-label">Aceptados</div></div>'+
-                '<div class="kpi-card" style="border-left-color:var(--warning)"><div class="kpi-value">'+nPend+'</div><div class="kpi-label">Por revisar</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">'+nObras+'</div><div class="kpi-label">Obras con gasto</div></div>';
+                '<div class="kpi-card" style="border-left-color:var(--warning)"><div class="kpi-value">'+nPend+'</div><div class="kpi-label">Por revisar</div></div>';
             // Resumen por obra
             var porObra={};
             list.forEach(function(g){porObra[g.proyecto]=(porObra[g.proyecto]||0)+g.gasto;});
@@ -523,7 +458,7 @@
                 '<div><label>Familia</label><select class="ef" id="ed-familia">'+opts(FAMILIAS,g.familia)+'</select></div>'+
                 '<div><label>Estatus</label><select class="ef" id="ed-estatus">'+opts(['pendiente','aceptado','rechazado','borrador'],g.estatus)+'</select></div>'+
                 '<div><label>Fecha</label><input type="date" class="ef" id="ed-fecha" value="'+escapeHtml(g.fecha||'')+'"></div>'+
-                '<div><label>Gasto (importe)</label><input type="number" step="0.01" min="0" class="ef" id="ed-gasto" value="'+(g.gasto||0)+'"></div>'+
+                '<div><label>Gasto (importe)</label><input type="text" inputmode="decimal" class="ef" id="ed-gasto" value="'+fmtMoney(g.gasto||0)+'"></div>'+
                 '<div class="full"><label>Descripción</label><input type="text" class="ef" id="ed-descripcion" value="'+escapeHtml(g.descripcion||'')+'"></div>'+
                 '</div>'+
                 '<div class="modal-actions"><button class="btn-act" onclick="cerrarModal()">Cancelar</button>'+
@@ -540,7 +475,7 @@
             g.familia=document.getElementById('ed-familia').value;
             g.estatus=document.getElementById('ed-estatus').value;
             g.fecha=document.getElementById('ed-fecha').value;
-            g.gasto=parseFloat(document.getElementById('ed-gasto').value)||0;
+            g.gasto=parseFloat(String(document.getElementById('ed-gasto').value).replace(/[^0-9.-]/g,''))||0;
             g.descripcion=document.getElementById('ed-descripcion').value.trim();
             if(g.estatus==='aceptado' && !g.fechaRevision) g.fechaRevision=new Date().toISOString();
             if(g.estatus!=='rechazado') g.motivoRechazo=null;
@@ -596,16 +531,8 @@
             var be=document.getElementById('btn-eliminar-obra'); if(be) be.addEventListener('click', eliminarObra);
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-matriz-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
             var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
-            // Cerrar popover de filtro por columna al hacer clic fuera
-            document.addEventListener('click', function(e){
-                var pop=document.getElementById('col-filt-pop');
-                if(!pop || pop.style.display==='none') return;
-                if(pop.contains(e.target)) return;
-                if(e.target.closest && e.target.closest('.col-filt-btn')) return;
-                cerrarColFiltro();
-            });
-            // Esc cierra modales y popover
-            document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ cerrarColFiltro(); cerrarModal(); } });
+            // Esc cierra los modales
+            document.addEventListener('keydown', function(e){ if(e.key==='Escape'){ cerrarModal(); } });
             render();
         });
     </script>
