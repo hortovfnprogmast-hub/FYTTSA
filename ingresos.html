@@ -109,11 +109,7 @@
                     </div>
                     <div class="form-group">
                         <label>Importe *</label>
-                        <input type="number" step="0.01" min="0" class="form-input" id="i-importe" placeholder="0.00" oninput="calcSubtotal()">
-                    </div>
-                    <div class="form-group">
-                        <label>Subtotal (con IVA 16%)</label>
-                        <input type="text" class="form-input readonly" id="i-subtotal" readonly>
+                        <input type="number" step="0.01" min="0" class="form-input" id="i-importe" placeholder="0.00">
                     </div>
                 </div>
                 <div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap">
@@ -126,7 +122,7 @@
                 <div class="card-title"><i data-lucide="list"></i> Ingresos registrados</div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Proyecto</th><th>Tipo</th><th>Descripción</th><th>Fecha</th><th>Importe</th><th>Subtotal</th><th style="text-align:center;">Acción</th></tr></thead>
+                        <thead><tr><th>Proyecto</th><th>Tipo</th><th>Descripción</th><th>Fecha</th><th>Importe</th><th style="text-align:center;">Acción</th></tr></thead>
                         <tbody id="tbody-ingresos"></tbody>
                     </table>
                 </div>
@@ -157,14 +153,10 @@
                     <label>Fecha *</label>
                     <input type="date" class="form-input" id="ed-fecha">
                 </div>
-                <div class="form-group">
-                    <label>Importe *</label>
-                    <input type="text" inputmode="decimal" class="form-input" id="ed-importe" oninput="edCalcSub()">
-                </div>
-                <div class="form-group">
-                    <label>Subtotal (con IVA 16%)</label>
-                    <input type="text" class="form-input readonly" id="ed-subtotal" readonly>
-                </div>
+                    <div class="form-group">
+                        <label>Importe *</label>
+                        <input type="text" inputmode="decimal" class="form-input" id="ed-importe">
+                    </div>
             </div>
             <div class="modal-actions">
                 <button class="btn btn-secondary" onclick="cerrarModalEd()"><i data-lucide="x"></i> Cancelar</button>
@@ -173,6 +165,9 @@
         </div>
     </div>
     <div class="toast" id="toast"></div>
+    <style>.btn-back-informe{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:var(--danger);color:#fff;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(239,68,68,.45);cursor:pointer;z-index:900;transition:transform .15s,box-shadow .15s}.btn-back-informe:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(239,68,68,.55)}.btn-back-informe i{width:26px;height:26px}@media (max-width:480px){.btn-back-informe{width:50px;height:50px;bottom:18px;right:18px}.btn-back-informe i{width:22px;height:22px}}</style>
+    <button class="btn-back-informe" onclick="window.location.href='informe_obra.html'" title="Regresar al informe de obra"><i data-lucide="arrow-left"></i></button>
+    <script>try{lucide.createIcons()}catch(e){}</script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script>
@@ -200,7 +195,6 @@
         function escapeHtml(s){ if(s===null||s===undefined)return ''; return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
         function onTipoChange(){ document.getElementById('i-descripcion').value = DESC_TIPO[document.getElementById('i-tipo').value] || ''; }
-        function calcSubtotal(){ var imp=parseFloat(document.getElementById('i-importe').value)||0; var sub=imp*1.16; document.getElementById('i-subtotal').value='$'+fmtMoney(sub); }
 
         function guardarIngreso(){
             var proyecto=document.getElementById('i-proyecto').value;
@@ -217,11 +211,10 @@
             list.push({ id:uid(), proyecto:proyecto, tipo:tipo, descripcion:desc, fecha:fecha, importe:imp, subtotal:subtotal, capturo:localStorage.getItem('usuario')||'', fechaCaptura:new Date().toISOString() });
             save(list); showToast('Ingreso guardado'); limpiarForm(); render();
         }
-        function limpiarForm(){ document.getElementById('i-descripcion').value=''; document.getElementById('i-importe').value=''; document.getElementById('i-subtotal').value=''; document.getElementById('i-fecha').valueAsDate=new Date(); onTipoChange(); }
+        function limpiarForm(){ document.getElementById('i-descripcion').value=''; document.getElementById('i-importe').value=''; document.getElementById('i-fecha').valueAsDate=new Date(); onTipoChange(); }
         function eliminarIngreso(id){ var l=load().filter(function(x){return x.id!==id;}); save(l); render(); }
 
         var ED_ID=null;
-        function edCalcSub(){ var imp=parseFloat(String(document.getElementById('ed-importe').value).replace(/[^0-9.-]/g,''))||0; document.getElementById('ed-subtotal').value='$'+fmtMoney(imp*1.16); }
         function editarIngreso(id){
             var r=load().find(function(x){return x.id===id;}); if(!r){showToast('Registro no encontrado');return;}
             ED_ID=id;
@@ -230,7 +223,6 @@
             document.getElementById('ed-descripcion').value=r.descripcion||'';
             document.getElementById('ed-fecha').value=r.fecha||'';
             document.getElementById('ed-importe').value=fmtMoney(r.importe||0);
-            edCalcSub();
             document.getElementById('modal-editar').style.display='flex';
             lucide.createIcons();
         }
@@ -255,11 +247,12 @@
         function render(){
             var list=load().slice().sort(function(a,b){return (b.fecha||'').localeCompare(a.fecha||'');});
             var tb=document.getElementById('tbody-ingresos');
-            if(!list.length){ tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin ingresos registrados.</div></div></td></tr>'; }
+            if(!list.length){ tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin ingresos registrados.</div></div></td></tr>'; }
             else {
                 tb.innerHTML=list.map(function(r){
-                    var badge = r.tipo==='finiquito'?'<span class="badge badge-success">Finiquito</span>':r.tipo==='segundo pago'?'<span class="badge badge-warning">2º pago</span>':'<span class="badge badge-info">Anticipo</span>';
-                    return '<tr><td>'+escapeHtml(r.proyecto)+'</td><td>'+badge+'</td><td>'+escapeHtml(r.descripcion)+'</td><td>'+fmtFecha(r.fecha)+'</td><td>$'+fmtMoney(r.importe)+'</td><td>$'+fmtMoney(r.subtotal)+'</td><td style="text-align:center;white-space:nowrap"><button class="btn btn-secondary" style="padding:6px 10px;margin-right:6px" title="Editar" onclick="editarIngreso(\''+r.id+'\')"><i data-lucide="pencil"></i></button><button class="btn btn-danger" style="padding:6px 10px" title="Eliminar" onclick="eliminarIngreso(\''+r.id+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
+                    var badgeCls = r.tipo==='finiquito'?'badge-success':r.tipo==='segundo pago'?'badge-warning':'badge-info';
+                    var badge = '<span class="badge '+badgeCls+'">'+escapeHtml(String(r.tipo||'').toUpperCase())+'</span>';
+                    return '<tr><td>'+escapeHtml(r.proyecto)+'</td><td>'+badge+'</td><td>'+escapeHtml(String(r.descripcion||'').toUpperCase())+'</td><td>'+fmtFecha(r.fecha)+'</td><td>$'+fmtMoney(r.importe)+'</td><td style="text-align:center;white-space:nowrap"><button class="btn btn-secondary" style="padding:6px 10px;margin-right:6px" title="Editar" onclick="editarIngreso(\''+r.id+'\')"><i data-lucide="pencil"></i></button><button class="btn btn-danger" style="padding:6px 10px" title="Eliminar" onclick="eliminarIngreso(\''+r.id+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
                 }).join('');
             }
             // KPIs
