@@ -112,6 +112,10 @@
 
         function getDatos(){
             var obra=OBRA_SEL;
+            if(!obra){
+                var eroMap0={}; FAMILIAS.forEach(function(f){eroMap0[f]=0;});
+                return {obra:'', gastos:[], ingresos:[], gastosAll:[], ingresosAll:[], gastado:0, cobrado:0, eroMap:eroMap0, proyMap:{}, importe:0, meta:{}};
+            }
             var gastosAll=loadGastos();
             var ingresosAll=loadIngresos();
             if(obra){
@@ -136,7 +140,6 @@
             var proyT=0; Object.keys(d.proyMap).forEach(function(k){ if(k!=='EVHARRENDAMIENTO') proyT+=(+d.proyMap[k]||0); });
             var disp=e4-d.gastado;
             var vals=[e4, proyT, d.cobrado, d.gastado, disp];
-            if(!d.importe && !proyT && !d.cobrado && !d.gastado){ box.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>Sin datos para esta obra. Captura el importe total, ingresos, gastos y proyecciones en el informe.</div></div>'; lucide.createIcons(); return; }
             box.innerHTML='<canvas id="chart-resumen"></canvas>';
             charts.resumen=new Chart(document.getElementById('chart-resumen').getContext('2d'),{
                 type:'bar',
@@ -155,7 +158,7 @@
             d.ingresos.forEach(function(i){ var m=(i.importe||0); evts.push({fecha:i.fecha,monto:m,esIng:true,label:(i.tipo||'Ingreso')+' · $'+fmtMoney(m)}); });
             d.gastos.forEach(function(g){ evts.push({fecha:g.fecha,monto:-(g.gasto||0),esIng:false,label:''}); });
             evts.sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
-            if(!evts.length){ box.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>Sin movimientos para esta obra.</div></div>'; lucide.createIcons(); return; }
+            if(!evts.length){ evts=[{fecha:'Sin movimientos',monto:0,esIng:false,label:'$0.00'}]; }
             box.innerHTML='<canvas id="chart-flujo"></canvas>';
             var labels=evts.map(function(e){return fmtFecha(e.fecha);});
             var cum=0; var data=evts.map(function(e){cum+=e.monto;return +cum.toFixed(2);});
@@ -180,7 +183,7 @@
             var box=document.getElementById('box-familias');
             var fams=FAMILIAS.filter(function(f){return (d.eroMap[f]||0)>0||(d.proyMap[f]||0)>0;});
             Object.keys(d.eroMap).forEach(function(f){ if(fams.indexOf(f)===-1&&(d.eroMap[f]||0)>0) fams.push(f); });
-            if(!fams.length){ box.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>Sin gastos ni proyecciones para esta obra.</div></div>'; lucide.createIcons(); return; }
+            if(!fams.length){ fams=['Sin datos']; }
             box.innerHTML='<canvas id="chart-familias"></canvas>';
             var proy=fams.map(function(f){return +(d.proyMap[f]||0).toFixed(2);});
             var ero=fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});

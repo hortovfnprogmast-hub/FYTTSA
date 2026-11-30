@@ -79,7 +79,8 @@
     <div class="main-layout">
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
-            <div class="page-title" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><i data-lucide="trending-up"></i> Ingresos</span><button class="btn btn-danger" onclick="window.location.href='informe_obra.html'" title="Regresar al informe de obra"><i data-lucide="arrow-left"></i> Regresar al informe</button></div>
+            <div class="page-title" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><i data-lucide="trending-up"></i> Ingresos</span><button id="btn-back-informe" class="btn btn-danger" style="display:none" onclick="window.location.href='informe_obra.html'" title="Regresar al informe de obra"><i data-lucide="arrow-left"></i> Regresar al informe</button></div>
+            <script>(function(){if(new URLSearchParams(location.search).get('from')==='informe'){var b=document.getElementById('btn-back-informe');if(b)b.style.display='inline-flex';}})();</script>
             <div class="page-subtitle">Registra los cobros de la obra: anticipo (50%), segundo pago (30%) y finiquito.</div>
 
             <div class="kpi-row" id="kpi-row"></div>
