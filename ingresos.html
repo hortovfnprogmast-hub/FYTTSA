@@ -269,6 +269,7 @@
             var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
             var ui=document.getElementById('user-initial'); if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             document.getElementById('i-proyecto').innerHTML=OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            (function(){var ob=new URLSearchParams(location.search).get('obra')||localStorage.getItem('fyttsa_obra_sel')||'';if(ob){document.getElementById('i-proyecto').value=ob;}})();
             document.getElementById('i-fecha').valueAsDate=new Date();
             onTipoChange();
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){ document.getElementById('sidebar').innerHTML=html; lucide.createIcons(); fyttsa_applyPrivilegeMenu(); var lk=document.getElementById('link-ingresos'); if(lk)lk.classList.add('active'); }).catch(function(e){console.error('Error menú:',e);});

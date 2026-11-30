@@ -510,6 +510,7 @@
             document.getElementById('g-fecha').valueAsDate = new Date();
             // Llenar selects
             document.getElementById('g-proyecto').innerHTML = OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            (function(){var ob=new URLSearchParams(location.search).get('obra')||localStorage.getItem('fyttsa_obra_sel')||'';if(ob){document.getElementById('g-proyecto').value=ob;}})();
             document.getElementById('g-familia').innerHTML = FAMILIAS.map(function(f){return '<option>'+f+'</option>';}).join('');
             fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){
                 document.getElementById('sidebar').innerHTML = html; lucide.createIcons(); fyttsa_applyPrivilegeMenu();

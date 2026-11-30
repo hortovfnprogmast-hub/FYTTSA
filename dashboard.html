@@ -96,7 +96,7 @@
         if(window.ChartDataLabels){ try{ Chart.register(window.ChartDataLabels); }catch(e){} }
 
         var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
-        var FAMILIAS=['INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
 
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
         function loadIngresos(){ try{return JSON.parse(localStorage.getItem('fyttsa_ingresos')||'[]');}catch(e){return [];} }
@@ -137,7 +137,7 @@
         function renderResumen(d){
             var box=document.getElementById('box-resumen');
             var e4=d.importe/1.16;
-            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ if(k!=='EVHARRENDAMIENTO') proyT+=(+d.proyMap[k]||0); });
+            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ proyT+=(+d.proyMap[k]||0); });
             var disp=e4-d.gastado;
             var vals=[e4, proyT, d.cobrado, d.gastado, disp];
             box.innerHTML='<canvas id="chart-resumen"></canvas>';

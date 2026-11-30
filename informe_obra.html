@@ -171,7 +171,7 @@
                     <div class="card-title"><i data-lucide="layers"></i> Erogación por partida de insumo</div>
                     <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Ejercido</th><th class="money">%E</th></tr></thead><tbody id="tbody-ins"></tbody></table></div>
                 </div>
-                <button class="btn" style="margin-bottom:10px" onclick="location.href='gastos.html?from=informe'"><i data-lucide="plus"></i> Nuevo gasto</button>
+                <button class="btn" style="margin-bottom:10px" onclick="location.href='gastos.html?from=informe&obra='+encodeURIComponent(localStorage.getItem('fyttsa_obra_sel')||'')"><i data-lucide="plus"></i> Nuevo gasto</button>
                 <div class="card">
                     <div class="card-title"><i data-lucide="receipt"></i> Lo gastado <span class="card-sum" id="sum-gastado"></span></div>
                     <div class="filter-bar">
@@ -187,7 +187,7 @@
                     </div>
                     <div class="table-wrap"><table><thead><tr><th>#</th><th>Act.</th><th>Tipo</th><th>Partida</th><th>Familia</th><th>Descripción</th><th>Fecha</th><th class="money">Gasto</th><th class="estatus">Estatus</th><th class="accion">Acción</th></tr></thead><tbody id="tbody-gastado-c"></tbody></table></div>
                 </div>
-                <button class="btn" style="margin-bottom:10px" onclick="location.href='ingresos.html?from=informe'"><i data-lucide="plus"></i> Nuevo ingreso</button>
+                <button class="btn" style="margin-bottom:10px" onclick="location.href='ingresos.html?from=informe&obra='+encodeURIComponent(localStorage.getItem('fyttsa_obra_sel')||'')"><i data-lucide="plus"></i> Nuevo ingreso</button>
                 <div class="card">
                     <div class="card-title"><i data-lucide="trending-up"></i> Lo cobrado <span class="card-sum" id="sum-cobrado"></span></div>
                     <div class="filter-bar">
@@ -266,7 +266,7 @@
         if(window.ChartDataLabels){ try{ Chart.register(window.ChartDataLabels); }catch(e){} }
 
         var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
-        var FAMILIAS=['INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
         var TIPOS_INSUMO=[['MATERIALES','Materiales'],['MANO DE OBRA','Mano de Obra'],['CONTRATISTAS','Contratistas'],['ARRENDAMIENTOS','Arrendamientos'],['SINDICATO','Sindicato'],['INDIRECTOS','Indirectos']];
         function tipoInsumo(fam){ var n=(fam||'').toUpperCase(); if(/^SUB/.test(n))return 'CONTRATISTAS'; if(/^MOO/.test(n))return 'MANO DE OBRA'; if(/^SIN/.test(n))return 'SINDICATO'; if(/^EVH/.test(n))return 'ARRENDAMIENTOS'; if(/^IND/.test(n))return 'INDIRECTOS'; if(/^MAT/.test(n))return 'MATERIALES'; return 'OTROS'; }
 
@@ -368,7 +368,7 @@
             var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'0.00%'; }
             var disp=e4-d.gastado;
-            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ if(k!=='EVHARRENDAMIENTO') proyT+=(+d.proyMap[k]||0); });
+            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ proyT+=(+d.proyMap[k]||0); });
             document.getElementById('lv-contratado').textContent='$'+fmtMoney(e4);
             document.getElementById('lp-contratado').textContent='100.00%';
             document.getElementById('lv-proyectado').textContent='$'+fmtMoney(proyT);
@@ -385,7 +385,7 @@
             var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
             var rows=FAMILIAS.slice().reverse();
-            Object.keys(d.eroMap).forEach(function(f){ if(f!=='EVHARRENDAMIENTO'&&rows.indexOf(f)===-1) rows.push(f); });
+            Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
             var meta=(loadProyMeta()[d.obra]||{});
             var tP=0,tE=0,ultEd=null;
             var html=rows.map(function(f){
@@ -394,7 +394,7 @@
                 var dif=proy-ero;
                 var m=meta[f];
                 if(m&&m.fecha){ if(!ultEd||m.fecha>ultEd) ultEd=m.fecha; }
-                var partV=f==='SINDICATO'?'SINDICATO':f.slice(3); // SINDICATO no se descompone (tipo SIN SINDICATO en la matriz)
+                var partV=f==='SINDICATO'?'SINDICATO':(f==='EVHARRENDAMIENTO'?'ARRENDAMIENTOS':f.slice(3)); // SINDICATO y ARRENDAMIENTOS no se descomponen
                 return '<tr><td>'+f.slice(0,3)+'</td><td class="partida">'+partV+'</td>'+
                     '<td class="money"><input type="text" inputmode="decimal" class="ef" value="$'+fmtMoney(proy)+'" onfocus="moneyFocusPeso(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this,\'$\')" onchange="guardarProy(\''+f+'\',this.value)"></td>'+
                     '<td class="money">'+pct(proy)+'</td>'+
@@ -487,7 +487,7 @@
         function renderResumen(d){
             var box=document.getElementById('box-resumen');
             var e4=d.importe/1.16;
-            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ if(k!=='EVHARRENDAMIENTO') proyT+=(+d.proyMap[k]||0); });
+            var proyT=0; Object.keys(d.proyMap).forEach(function(k){ proyT+=(+d.proyMap[k]||0); });
             var disp=e4-d.gastado;
             var vals=[e4, proyT, d.cobrado, d.gastado, disp];
             box.innerHTML='<canvas id="chart-resumen"></canvas>';
