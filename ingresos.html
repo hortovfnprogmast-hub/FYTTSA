@@ -79,7 +79,7 @@
     <div class="main-layout">
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
-            <div class="page-title"><i data-lucide="trending-up"></i> Ingresos</div>
+            <div class="page-title" style="justify-content:space-between"><span style="display:flex;align-items:center;gap:12px"><i data-lucide="trending-up"></i> Ingresos</span><button class="btn btn-danger" onclick="window.location.href='informe_obra.html'" title="Regresar al informe de obra"><i data-lucide="arrow-left"></i> Regresar al informe</button></div>
             <div class="page-subtitle">Registra los cobros de la obra: anticipo (50%), segundo pago (30%) y finiquito.</div>
 
             <div class="kpi-row" id="kpi-row"></div>
@@ -165,9 +165,6 @@
         </div>
     </div>
     <div class="toast" id="toast"></div>
-    <style>.btn-back-informe{position:fixed;bottom:24px;right:24px;width:56px;height:56px;border-radius:50%;background:var(--danger);color:#fff;border:none;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 20px rgba(239,68,68,.45);cursor:pointer;z-index:900;transition:transform .15s,box-shadow .15s}.btn-back-informe:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(239,68,68,.55)}.btn-back-informe i{width:26px;height:26px}@media (max-width:480px){.btn-back-informe{width:50px;height:50px;bottom:18px;right:18px}.btn-back-informe i{width:22px;height:22px}}</style>
-    <button class="btn-back-informe" onclick="window.location.href='informe_obra.html'" title="Regresar al informe de obra"><i data-lucide="arrow-left"></i></button>
-    <script>try{lucide.createIcons()}catch(e){}</script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script>
