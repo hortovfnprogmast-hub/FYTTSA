@@ -258,6 +258,17 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script>
+    // ===== FYTTSA Firestore sync (cross-device data) =====
+    var FYTTSA_FB={apiKey:"AIzaSyD9Ihkh0NaP5vVbKntobmVTb53T0yDAZjU",authDomain:"fyttsa-ae508.firebaseapp.com",projectId:"fyttsa-ae508",storageBucket:"fyttsa-ae508.firebasestorage.app",messagingSenderId:"860564632264",appId:"1:860564632264:web:30edf5a8f837e284ab2bfd",measurementId:"G-7PQ1R77YJ3"};
+    var _fyttsaDb=null,_fyttsaFbReady=false;
+    function _fyttsaInitFirebase(){if(typeof firebase==='undefined')return false;if(!firebase.apps.length)firebase.initializeApp(FYTTSA_FB);if(firebase.firestore){_fyttsaDb=firebase.firestore();_fyttsaFbReady=true;return true;}return false;}
+    if(typeof firebase!=='undefined'){_fyttsaInitFirebase();}
+    window.addEventListener('load',function(){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}});
+    function fyttsa_getUserId(){return localStorage.getItem('usuario')||null;}
+    async function fyttsa_loadData(key){var uid=fyttsa_getUserId();if(uid){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{var doc=await _fyttsaDb.collection('usuarios').doc(uid).collection('app_data').doc(key).get();if(doc.exists&&doc.data().value!==undefined){return doc.data().value;}}catch(e){console.warn('[FYTTSA] load fail:',e);}}}try{var raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}}
+    function fyttsa_saveDataSync(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}var uid=fyttsa_getUserId();if(uid){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{_fyttsaDb.collection('usuarios').doc(uid).collection('app_data').doc(key).set({value:value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){console.warn('[FYTTSA] save fail:',e);}}}}
+    </script>
+    <script>
         function _fyttsa_applyMenuVisibility(){var p=String(localStorage.getItem('privilegio')||'1').trim();var sb=document.getElementById('sidebar');if(!sb)return;var allowed={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};var a=allowed[p]||allowed['1'];sb.querySelectorAll('.sidebar-section').forEach(function(s){var sn=(s.getAttribute('data-section')||'').trim();if(!sn){var t=s.querySelector('.section-title');if(t)sn=t.textContent.trim();}s.style.display=(a.indexOf(sn)!==-1)?'':'none';});}
         function _fyttsa_applyActiveStyle(){var a=document.querySelector('.nav-item.active');if(a){a.style.setProperty('background-color','#e8e8e8','important');a.style.setProperty('color','#000000','important');a.style.setProperty('font-weight','700','important');a.style.setProperty('border-left','4px solid #000000','important');a.style.setProperty('border-radius','8px','important');}}
         function fyttsa_applyPrivilegeMenu(){_fyttsa_applyMenuVisibility();}
@@ -272,12 +283,13 @@
         function tipoInsumo(fam){ var n=(fam||'').toUpperCase(); if(/^SUB/.test(n))return 'CONTRATISTAS'; if(/^MOO/.test(n))return 'MANO DE OBRA'; if(/^SIN/.test(n))return 'SINDICATO'; if(/^EVH/.test(n))return 'ARRENDAMIENTOS'; if(/^IND/.test(n))return 'INDIRECTOS'; if(/^MAT/.test(n))return 'MATERIALES'; return 'OTROS'; }
         function famLabel(f){ if(!f||f==='Sin datos')return f||''; if(f==='SINDICATO')return 'SINDICATO'; if(f==='EVHARRENDAMIENTO')return 'ARRENDAMIENTOS'; return f.slice(3); }
 
+        async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{var v=await fyttsa_loadData(keys[i]);if(v!==null&&v!==undefined){localStorage.setItem(keys[i],JSON.stringify(v));}}catch(e){}}}
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
         function loadIngresos(){ try{return JSON.parse(localStorage.getItem('fyttsa_ingresos')||'[]');}catch(e){return [];} }
         function loadImportesObras(){ try{return JSON.parse(localStorage.getItem('fyttsa_importes_obras')||'{}');}catch(e){return {};} }
-        function saveImportesObras(o){ localStorage.setItem('fyttsa_importes_obras', JSON.stringify(o)); }
+        function saveImportesObras(o){ fyttsa_saveDataSync('fyttsa_importes_obras', o); }
         function loadProyectados(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados')||'{}');}catch(e){return {};} }
-        function saveProyectados(o){ localStorage.setItem('fyttsa_proyectados', JSON.stringify(o)); }
+        function saveProyectados(o){ fyttsa_saveDataSync('fyttsa_proyectados', o); }
         function currentUser(){ return localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario'; }
         function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
         function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
@@ -576,7 +588,7 @@
         function aceptarGasto(id){
             var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
             g.estatus='aceptado'; g.fechaRevision=new Date().toISOString(); g.motivoRechazo=null;
-            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_gastos',list);
             showToast('Gasto aceptado'); renderTodo();
         }
         function abrirRechazo(id){
@@ -597,13 +609,13 @@
         function rechazarGasto(id,motivo){
             var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
             g.estatus='rechazado'; g.motivoRechazo=motivo; g.fechaRevision=new Date().toISOString();
-            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_gastos',list);
             showToast('Gasto rechazado'); renderTodo();
         }
         function reabrirGasto(id){
             var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
             g.estatus='pendiente'; g.fechaRevision=null; g.motivoRechazo=null;
-            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_gastos',list);
             showToast('Gasto reabierto para revisión'); renderTodo();
         }
         function editarGasto(id){
@@ -641,14 +653,14 @@
             if(!g.proyecto||!g.fecha||!g.gasto||g.gasto<=0||!g.descripcion){ showToast('Completa los campos obligatorios'); return; }
             if(g.estatus==='aceptado'&&!g.fechaRevision) g.fechaRevision=new Date().toISOString();
             if(g.estatus!=='rechazado') g.motivoRechazo=null;
-            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_gastos',list);
             cerrarModal(); showToast('Gasto actualizado'); renderTodo();
         }
         function eliminarGasto(id){
             var g=loadGastos().find(function(x){return x.id===id;}); if(!g)return;
             confirmarModal('Eliminar gasto','¿Eliminar el gasto «'+escapeHtml(g.descripcion||g.id)+'» de $'+fmtMoney(g.gasto)+'?','Esta acción no se puede deshacer.',function(){
                 var list=loadGastos().filter(function(x){return x.id!==id;});
-                localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                fyttsa_saveDataSync('fyttsa_gastos',list);
                 showToast('Gasto eliminado'); renderTodo();
             });
         }
@@ -656,7 +668,7 @@
         function aceptarIngreso(id){
             var list=loadIngresos(); var i=list.find(function(x){return x.id===id;}); if(!i)return;
             i.estatus='aceptado'; i.motivoRechazo=null; i.fechaRevision=new Date().toISOString();
-            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_ingresos',list);
             showToast('Cobro aceptado'); renderTodo();
         }
         function abrirRechazoIngreso(id){
@@ -677,7 +689,7 @@
         function rechazarIngreso(id,motivo){
             var list=loadIngresos(); var i=list.find(function(x){return x.id===id;}); if(!i)return;
             i.estatus='rechazado'; i.motivoRechazo=motivo; i.fechaRevision=new Date().toISOString();
-            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_ingresos',list);
             showToast('Cobro rechazado'); renderTodo();
         }
         function editarIngreso(id){
@@ -709,14 +721,14 @@
             i.descripcion=document.getElementById('ed-ing-desc').value.trim();
             if(!i.proyecto||!i.fecha||!i.importe||i.importe<=0||!i.descripcion){ showToast('Completa los campos obligatorios'); return; }
             if(i.estatus!=='rechazado') i.motivoRechazo=null;
-            localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_ingresos',list);
             cerrarModal(); showToast('Cobro actualizado'); renderTodo();
         }
         function eliminarIngreso(id){
             var i=loadIngresos().find(function(x){return x.id===id;}); if(!i)return;
             confirmarModal('Eliminar cobro','¿Eliminar el cobro «'+escapeHtml(i.descripcion||i.id)+'» de $'+fmtMoney(i.importe)+'?','Esta acción no se puede deshacer.',function(){
                 var list=loadIngresos().filter(function(x){return x.id!==id;});
-                localStorage.setItem('fyttsa_ingresos',JSON.stringify(list));
+                fyttsa_saveDataSync('fyttsa_ingresos',list);
                 showToast('Cobro eliminado'); renderTodo();
             });
         }
@@ -773,7 +785,7 @@
                 g.evidencia=g.evidencia||[];
                 if(g.evidencia.length>=3){ showToast('Máximo 3 fotos'); return; }
                 g.evidencia.push(r.result);
-                localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                fyttsa_saveDataSync('fyttsa_gastos',list);
                 var grid=document.getElementById('ev-grid'); if(grid)grid.innerHTML=evGridHTML(g);
                 var c=document.getElementById('ev-count'); if(c)c.textContent=evCountText(g);
                 showToast('Foto agregada ('+g.evidencia.length+'/3)');
@@ -784,7 +796,7 @@
         function removeEv(id,idx){
             var list=loadGastos(); var g=list.find(function(x){return x.id===id;}); if(!g)return;
             g.evidencia=g.evidencia||[]; g.evidencia.splice(idx,1);
-            localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+            fyttsa_saveDataSync('fyttsa_gastos',list);
             var grid=document.getElementById('ev-grid'); if(grid)grid.innerHTML=evGridHTML(g);
             var c=document.getElementById('ev-count'); if(c)c.textContent=evCountText(g);
             showToast('Foto eliminada');
@@ -793,7 +805,7 @@
 
         // ===== Proyectado: edición con lápiz y fecha de edición =====
         function loadProyMeta(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados_meta')||'{}');}catch(e){return {};} }
-        function saveProyMeta(o){ localStorage.setItem('fyttsa_proyectados_meta', JSON.stringify(o)); }
+        function saveProyMeta(o){ fyttsa_saveDataSync('fyttsa_proyectados_meta', o); }
         function editarProy(fam){
             if(!OBRA_SEL){ showToast('Selecciona una obra primero'); return; }
             var pm=loadProyectados()[OBRA_SEL]||{};
@@ -882,7 +894,7 @@
                         });
                         n++;
                     }
-                    localStorage.setItem('fyttsa_gastos',JSON.stringify(list));
+                    fyttsa_saveDataSync('fyttsa_gastos',list);
                     showToast('✓ '+n+' gastos importados a "'+OBRA_SEL+'"');
                     renderTodo();
                 }catch(e){ showToast('Error al leer CSV: '+e.message); }
@@ -896,7 +908,7 @@
             if(n===0){ showToast('No hay gastos de "'+OBRA_SEL+'"'); return; }
             confirmarModal('Eliminar todo lo gastado','¿Eliminar los <b>'+n+'</b> gastos de "<b>'+escapeHtml(OBRA_SEL)+'</b>"?','Esta acción no se puede deshacer.',function(){
                 var restantes=list.filter(function(g){return g.proyecto!==OBRA_SEL;});
-                localStorage.setItem('fyttsa_gastos',JSON.stringify(restantes));
+                fyttsa_saveDataSync('fyttsa_gastos',restantes);
                 showToast(n+' gastos eliminados de '+OBRA_SEL);
                 renderTodo();
             });
@@ -1004,7 +1016,8 @@
             renderTodo();
         }
 
-        document.addEventListener('DOMContentLoaded', function(){
+        document.addEventListener('DOMContentLoaded', async function(){
+            await hydrateFYTTSA(['fyttsa_gastos','fyttsa_ingresos','fyttsa_importes_obras','fyttsa_proyectados','fyttsa_proyectados_meta']);
             var name=currentUser();
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             OBRA_SEL=localStorage.getItem('fyttsa_obra_sel')||'';
