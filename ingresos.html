@@ -205,7 +205,19 @@
         function save(l){ fyttsa_saveDataSync(STORE,l); }
         function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
         function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
-        function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
+        function fmtFecha(f){
+            if(!f)return '';
+            var s=String(f);
+            var m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+            if(m){
+                var d=new Date(parseInt(m[1],10),parseInt(m[2],10)-1,parseInt(m[3],10));
+                if(isNaN(d))return s;
+                return d.toLocaleDateString('es-MX');
+            }
+            var d2=new Date(s);
+            if(isNaN(d2))return s;
+            return d2.toLocaleDateString('es-MX');
+        }
         function escapeHtml(s){ if(s===null||s===undefined)return ''; return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
 
         function onTipoChange(){ document.getElementById('i-descripcion').value = DESC_TIPO[document.getElementById('i-tipo').value] || ''; }
@@ -220,7 +232,7 @@
             if(!desc){showToast('Escribe la descripción');return;}
             if(!fecha){showToast('Selecciona fecha');return;}
             if(!imp||imp<=0){showToast('Captura el importe');return;}
-            var subtotal=imp*1.16;
+            var subtotal=imp;
             var list=load();
             list.push({ id:uid(), proyecto:proyecto, tipo:tipo, descripcion:desc, fecha:fecha, importe:imp, subtotal:subtotal, capturo:localStorage.getItem('usuario')||'', fechaCaptura:new Date().toISOString() });
             save(list); showToast('Ingreso guardado'); limpiarForm(); render();
@@ -254,7 +266,7 @@
             if(!imp||imp<=0){showToast('Captura el importe');return;}
             var list=load(); var i=list.findIndex(function(x){return x.id===ED_ID;});
             if(i<0){showToast('No encontrado');cerrarModalEd();return;}
-            list[i].proyecto=proyecto; list[i].tipo=tipo; list[i].descripcion=desc; list[i].fecha=fecha; list[i].importe=imp; list[i].subtotal=imp*1.16;
+            list[i].proyecto=proyecto; list[i].tipo=tipo; list[i].descripcion=desc; list[i].fecha=fecha; list[i].importe=imp; list[i].subtotal=imp;
             save(list); showToast('Ingreso actualizado'); cerrarModalEd(); render();
         }
 
@@ -272,9 +284,9 @@
                 }).join('');
             }
             // KPIs
-            var total=list.reduce(function(s,r){return s+(r.subtotal||0);},0);
+            var total=list.reduce(function(s,r){return s+(r.importe||0);},0);
             var porTipo={ anticipo:0, 'segundo pago':0, finiquito:0 };
-            list.forEach(function(r){ porTipo[r.tipo]=(porTipo[r.tipo]||0)+(r.subtotal||0); });
+            list.forEach(function(r){ porTipo[r.tipo]=(porTipo[r.tipo]||0)+(r.importe||0); });
             document.getElementById('kpi-row').innerHTML=
                 '<div class="kpi-card kpi-total"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total cobrado</div></div>'+
                 '<div class="kpi-card kpi-anticipo"><div class="kpi-value">$'+fmtMoney(porTipo['anticipo'])+'</div><div class="kpi-label">Anticipos (50%)</div></div>'+
