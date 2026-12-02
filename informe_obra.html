@@ -69,11 +69,11 @@
         .edicion-info b{color:var(--text-main)}
         .labels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
         .label-card{background:#fff;border-radius:14px;padding:14px 16px;border:1px solid var(--border-color);border-left:5px solid var(--primary-blue)}
-        .label-card.contratado{border-left-color:var(--info)}
-        .label-card.proyectado{border-left-color:var(--purple)}
-        .label-card.cobrado{border-left-color:var(--success)}
-        .label-card.gastado{border-left-color:var(--danger)}
-        .label-card.disponible{border-left-color:var(--warning)}
+        .label-card.contratado{border-left-color:#1E293B}
+        .label-card.proyectado{border-left-color:#64748B}
+        .label-card.cobrado{border-left-color:#10b981}
+        .label-card.gastado{border-left-color:#B91C1C}
+        .label-card.disponible{border-left-color:#0284C7}
         .label-card .lt{font-size:10.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px}
         .label-card .lv{font-size:18px;font-weight:800;color:var(--text-main);margin-top:4px}
         .label-card .lp{font-size:11px;font-weight:700;color:var(--text-muted);margin-top:2px}
@@ -103,6 +103,7 @@
         .badge.pendiente{background:#fef3c7;color:#b45309}
         .badge.rechazado{background:#fee2e2;color:#b91c1c}
         .chart-box{position:relative;height:340px}
+        #box-familias{height:680px}
         .empty-state{padding:24px;text-align:center;color:var(--text-muted)}
         .empty-state i{width:34px;height:34px;opacity:.4}
         .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;align-items:center;justify-content:center;z-index:1000;padding:16px}
@@ -269,6 +270,7 @@
         var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
         var TIPOS_INSUMO=[['MATERIALES','Materiales'],['MANO DE OBRA','Mano de Obra'],['CONTRATISTAS','Contratistas'],['ARRENDAMIENTOS','Arrendamientos'],['SINDICATO','Sindicato'],['INDIRECTOS','Indirectos']];
         function tipoInsumo(fam){ var n=(fam||'').toUpperCase(); if(/^SUB/.test(n))return 'CONTRATISTAS'; if(/^MOO/.test(n))return 'MANO DE OBRA'; if(/^SIN/.test(n))return 'SINDICATO'; if(/^EVH/.test(n))return 'ARRENDAMIENTOS'; if(/^IND/.test(n))return 'INDIRECTOS'; if(/^MAT/.test(n))return 'MATERIALES'; return 'OTROS'; }
+        function famLabel(f){ if(!f||f==='Sin datos')return f||''; if(f==='SINDICATO')return 'SINDICATO'; if(f==='EVHARRENDAMIENTO')return 'ARRENDAMIENTOS'; return f.slice(3); }
 
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
         function loadIngresos(){ try{return JSON.parse(localStorage.getItem('fyttsa_ingresos')||'[]');}catch(e){return [];} }
@@ -494,7 +496,7 @@
             charts.resumen=new Chart(document.getElementById('chart-resumen').getContext('2d'),{
                 type:'bar',
                 data:{labels:['Contratado','Proyectado','Cobrado','Gastado','Disponible'],
-                    datasets:[{label:'Monto',data:vals,backgroundColor:['#3b82f6','#8b5cf6','#10b981','#ef4444','#f59e0b'],borderRadius:6,maxBarThickness:84,
+                    datasets:[{label:'Monto',data:vals,backgroundColor:['#1E293B','#64748B','#10b981','#B91C1C','#0284C7'],borderRadius:6,maxBarThickness:84,
                         datalabels:{display:true,anchor:'end',align:'top',color:'#1e293b',font:{size:11,weight:'700'},formatter:function(v){return '$'+fmtMoney(v);}}}]},
                 options:{responsive:true,maintainAspectRatio:false,
                     scales:{y:{ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}},grid:{color:'#eef2f7'},beginAtZero:true},x:{grid:{display:false}}},
@@ -538,9 +540,9 @@
             var ero=fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});
             charts.familias=new Chart(document.getElementById('chart-familias').getContext('2d'),{
                 type:'bar',
-                data:{labels:fams,datasets:[
+                data:{labels:fams.map(famLabel),datasets:[
                     {label:'Proyectado',data:proy,backgroundColor:'#1f6e78',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#0f5159',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
-                    {label:'Erogado',data:ero,backgroundColor:'#f59e0b',borderRadius:4,maxBarThickness:46,datalabels:{display:false}}
+                    {label:'Erogado',data:ero,backgroundColor:'#f59e0b',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#7c2d12',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,
                     scales:{y:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}},grid:{color:'#eef2f7'}},x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,minRotation:30}}},
