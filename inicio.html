@@ -83,21 +83,21 @@
         .nav-item.active i { color: var(--primary-blue); }
 
         /* --- CONTENIDO PRINCIPAL --- */
-        .content { flex: 1; padding: 30px; overflow-y: auto; }
+        .content { flex: 1; padding: 12px 30px 30px; overflow-y: auto; }
 
         .welcome-box {
             background: linear-gradient(135deg, #ffffff 0%, #f8fafc 100%);
             border-radius: 24px;
-            padding: 40px;
+            padding: 20px 40px;
             text-align: center;
             border: 1px solid var(--border-color);
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
         }
         .welcome-box h1 { margin: 0 0 5px 0; font-size: 24px; color: var(--text-main); }
-        .welcome-box h2 { margin: 0 0 20px 0; font-size: 32px; color: var(--primary-blue); text-transform: uppercase; }
+        .welcome-box h2 { margin: 0 0 10px 0; font-size: 32px; color: var(--primary-blue); text-transform: uppercase; }
 
         .logout-btn {
-            margin-top: 20px; padding: 12px 24px;
+            margin-top: 10px; padding: 12px 24px;
             background-color: #ef4444; color: white;
             border: none; border-radius: 12px;
             font-weight: bold; cursor: pointer;
@@ -107,7 +107,7 @@
         .logout-btn:hover { background-color: #b91c1c; transform: translateY(-2px); }
 
         /* --- DASHBOARD --- */
-        .dashboard-section { margin-top: 30px; }
+        .dashboard-section { margin-top: 12px; }
         .dashboard-title {
             display: flex; align-items: center; gap: 10px;
             font-size: 20px; font-weight: 800;
@@ -1088,7 +1088,6 @@ function fyttsa_applyPrivilegeMenu() {
         
         <div class="header-right">
             <div class="user-initial" id="user-initial">U</div>
-            <img src="https://i.ibb.co/x8Bw8KR8/MARFIL-1.jpg" alt="Logo" height="35" style="border-radius: 8px;">
         </div>
     </header>
     <script>try{lucide.createIcons()}catch(e){}</script>
@@ -1099,7 +1098,6 @@ function fyttsa_applyPrivilegeMenu() {
 
         <main class="content">
             <div class="welcome-box">
-                <img src="https://i.ibb.co/n8MqC6Bn/MARFIL.jpg" alt="Logo" style="width: 156px; margin-bottom: 15px; border-radius: 16px;">
                 <h1>Bienvenido</h1>
                 <h2 id="welcome-name">Cargando...</h2>
                 <p style="color: var(--text-muted);">Selecciona una opción del menú lateral para comenzar.</p>
@@ -1116,13 +1114,20 @@ function fyttsa_applyPrivilegeMenu() {
 
                 <!-- KPIs -->
                 <div class="kpi-row">
-                    <!-- E8: botones que SÍ aportan valor en la primera vista -->
                     <div class="kpi-card">
                         <div class="kpi-icon"><i data-lucide="building-2"></i></div>
                         <div class="kpi-info">
                             <span class="kpi-value">5</span>
                             <span class="kpi-label">Obras Activas</span>
                             <span class="kpi-trend up">▲ 1 este mes</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" style="border-left-color: var(--success);">
+                        <div class="kpi-icon" style="background-color: #dcfce7; color: var(--success);"><i data-lucide="trending-up"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-value">68%</span>
+                            <span class="kpi-label">Avance Global</span>
+                            <span class="kpi-trend up">▲ 4% vs mes ant.</span>
                         </div>
                     </div>
                     <div class="kpi-card" style="border-left-color: var(--warning);">
@@ -1133,20 +1138,28 @@ function fyttsa_applyPrivilegeMenu() {
                             <span class="kpi-trend up">▲ 8 esta semana</span>
                         </div>
                     </div>
-                    <div class="kpi-card" style="border-left-color: var(--success);">
-                        <div class="kpi-icon" style="background-color: #dcfce7; color: var(--success);"><i data-lucide="target"></i></div>
+                    <div class="kpi-card" style="border-left-color: var(--info);">
+                        <div class="kpi-icon" style="background-color: #fee2e2; color: var(--info);"><i data-lucide="clock"></i></div>
                         <div class="kpi-info">
-                            <span class="kpi-value">87%</span>
-                            <span class="kpi-label">% Cumplimiento KPIs</span>
-                            <span class="kpi-trend up">▲ 3% vs mes ant.</span>
+                            <span class="kpi-value">94%</span>
+                            <span class="kpi-label">Asistencia Semana</span>
+                            <span class="kpi-trend up">▲ 2% vs ant.</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" style="border-left-color: var(--purple);">
+                        <div class="kpi-icon" style="background-color: #ede9fe; color: var(--purple);"><i data-lucide="truck"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-value">23</span>
+                            <span class="kpi-label">Vehículos Activos</span>
+                            <span class="kpi-trend down">▼ 2 en taller</span>
                         </div>
                     </div>
                     <div class="kpi-card" style="border-left-color: var(--danger);">
-                        <div class="kpi-icon" style="background-color: #fee2e2; color: var(--danger);"><i data-lucide="receipt"></i></div>
+                        <div class="kpi-icon" style="background-color: #fee2e2; color: var(--danger);"><i data-lucide="alert-triangle"></i></div>
                         <div class="kpi-info">
-                            <span class="kpi-value">9</span>
-                            <span class="kpi-label">Pagos Pendientes por Autorizar</span>
-                            <span class="kpi-trend down">▲ 2 nuevos hoy</span>
+                            <span class="kpi-value">7</span>
+                            <span class="kpi-label">Incidencias Abiertas</span>
+                            <span class="kpi-trend down">▲ 3 nuevas hoy</span>
                         </div>
                     </div>
                     <div class="kpi-card">
@@ -1155,6 +1168,14 @@ function fyttsa_applyPrivilegeMenu() {
                             <span class="kpi-value">$2.4M</span>
                             <span class="kpi-label">Presupuesto Ejecutado</span>
                             <span class="kpi-trend up">▲ 12% del plan</span>
+                        </div>
+                    </div>
+                    <div class="kpi-card" style="border-left-color: var(--success);">
+                        <div class="kpi-icon" style="background-color: #dcfce7; color: var(--success);"><i data-lucide="shield-check"></i></div>
+                        <div class="kpi-info">
+                            <span class="kpi-value">0</span>
+                            <span class="kpi-label">Accidentes del Mes</span>
+                            <span class="kpi-trend up">▲ Racha 28 días</span>
                         </div>
                     </div>
                 </div>
@@ -1167,14 +1188,22 @@ function fyttsa_applyPrivilegeMenu() {
                         <div class="chart-container"><canvas id="chartAvance"></canvas></div>
                     </div>
 
-                    <!-- E11: eliminados los gráficos que NO aportan valor:
-                         Horas Laborales, Distribución de Personal, Consumo de Materiales -->
-
-                    <!-- E10: gráfico de Visita Estructurada agregado -->
                     <div class="chart-card">
-                        <h3><i data-lucide="clipboard-check"></i> Visitas Estructuradas</h3>
-                        <p class="chart-desc">Visitas estructuradas realizadas en los últimos 8 semanas.</p>
-                        <div class="chart-container"><canvas id="chartVisitas"></canvas></div>
+                        <h3><i data-lucide="trending-up"></i> Horas Laborales (Últimos 7 días)</h3>
+                        <p class="chart-desc">Total de horas laboradas por día en todas las obras.</p>
+                        <div class="chart-container"><canvas id="chartHoras"></canvas></div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3><i data-lucide="pie-chart"></i> Distribución de Personal</h3>
+                        <p class="chart-desc">Mano de obra agrupada por especialidad.</p>
+                        <div class="chart-container"><canvas id="chartPersonal"></canvas></div>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3><i data-lucide="package"></i> Consumo de Materiales</h3>
+                        <p class="chart-desc">Top 5 categorías con mayor uso este mes.</p>
+                        <div class="chart-container"><canvas id="chartMateriales"></canvas></div>
                     </div>
                 </div>
 
@@ -1207,13 +1236,51 @@ function fyttsa_applyPrivilegeMenu() {
                     </div>
                 </div>
 
-                <!-- TERCERA SECCIÓN: Listas, tablas y avisos -->
+                <!-- TERCERA SECCIÓN -->
                 <h3 class="dashboard-subtitle"><i data-lucide="layout-dashboard" style="color:var(--primary-blue);"></i> Resumen Operativo</h3>
 
                 <div class="dashboard-grid">
-                    <!-- E11: eliminada la tarjeta "Actividad Reciente" (no aporta valor según revisión) -->
+                    <div class="info-card">
+                        <h3><i data-lucide="bell"></i> Actividad Reciente</h3>
+                        <ul class="activity-list">
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#dcfce7; color:var(--success);"><i data-lucide="check" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Obra Reforma - Avance 82%</p>
+                                    <p class="activity-meta">Hace 25 min · Residente: M. López</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#fee2e2; color:var(--info);"><i data-lucide="fuel" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Carga de gasolina registrada</p>
+                                    <p class="activity-meta">Hace 1 h · Vehículo: Camión Ford-08</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#fef3c7; color:var(--warning);"><i data-lucide="alert-triangle" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Material con bajo stock</p>
+                                    <p class="activity-meta">Hace 2 h · Cemento gris: 12 sacos</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#ede9fe; color:var(--purple);"><i data-lucide="users" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">3 trabajadores dieron entrada</p>
+                                    <p class="activity-meta">Hace 3 h · Obra Santa Fe</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#fee2e2; color:var(--danger);"><i data-lucide="x" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Vale rechazado</p>
+                                    <p class="activity-meta">Hace 5 h · Taladro Bosch · J. Pérez</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
 
-                    <!-- Estado de obras -->
                     <div class="info-card">
                         <h3><i data-lucide="building"></i> Estado de Obras</h3>
                         <div class="progress-row">
@@ -1238,7 +1305,6 @@ function fyttsa_applyPrivilegeMenu() {
                         </div>
                     </div>
 
-                    <!-- Avisos / Alertas -->
                     <div class="info-card">
                         <h3><i data-lucide="bell-ring"></i> Avisos Importantes</h3>
                         <div class="alert-row danger">
@@ -1271,7 +1337,6 @@ function fyttsa_applyPrivilegeMenu() {
                         </div>
                     </div>
 
-                    <!-- Top vehículos -->
                     <div class="info-card">
                         <h3><i data-lucide="truck"></i> Estado de Vehículos</h3>
                         <table class="mini-table">
@@ -1289,16 +1354,71 @@ function fyttsa_applyPrivilegeMenu() {
                         </table>
                     </div>
 
-                    <!-- E11: eliminadas las tarjetas "Condiciones en Sitio (Clima)" e
-                         "Indicadores de Seguridad" (no aportan valor según revisión) -->
+                    <div class="info-card">
+                        <h3><i data-lucide="cloud-sun"></i> Condiciones en Sitio</h3>
+                        <div style="display:flex; align-items:center; gap:18px; margin-bottom:15px;">
+                            <div style="font-size:42px;">⛅</div>
+                            <div>
+                                <div style="font-size:24px; font-weight:800; color:var(--text-main);">24°C</div>
+                                <div style="font-size:12px; color:var(--text-muted);">Parcialmente nublado</div>
+                            </div>
+                        </div>
+                        <div class="progress-row">
+                            <div class="progress-label"><span>☀️ Radiación solar</span><span>Media</span></div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:60%; background:var(--warning);"></div></div>
+                        </div>
+                        <div class="progress-row">
+                            <div class="progress-label"><span>💧 Humedad</span><span>62%</span></div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:62%; background:var(--info);"></div></div>
+                        </div>
+                        <div class="progress-row">
+                            <div class="progress-label"><span>🌬️ Viento</span><span>18 km/h</span></div>
+                            <div class="progress-bar"><div class="progress-fill" style="width:40%; background:var(--success);"></div></div>
+                        </div>
+                        <p style="font-size:11px; color:var(--text-muted); margin-top:10px; margin-bottom:0;">⚠️ Probabilidad de lluvia al cierre de jornada: 20%</p>
+                    </div>
+
+                    <div class="info-card">
+                        <h3><i data-lucide="shield-check"></i> Indicadores de Seguridad</h3>
+                        <ul class="activity-list">
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#dcfce7; color:var(--success);"><i data-lucide="check" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">EPP entregado: 100%</p>
+                                    <p class="activity-meta">142/142 trabajadores</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#dcfce7; color:var(--success);"><i data-lucide="check" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Pláticas de seguridad: 4/4</p>
+                                    <p class="activity-meta">Sesiones semanales completadas</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#fef3c7; color:var(--warning);"><i data-lucide="alert-triangle" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Extintores por revisar</p>
+                                    <p class="activity-meta">7 equipos requieren recarga</p>
+                                </div>
+                            </li>
+                            <li class="activity-item">
+                                <div class="activity-dot" style="background:#fee2e2; color:var(--info);"><i data-lucide="clipboard-check" style="width:16px;"></i></div>
+                                <div class="activity-content">
+                                    <p class="activity-title">Bitácora al día</p>
+                                    <p class="activity-meta">Última actualización: hoy 8:15 AM</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
                 </div>
             </div>
         </main>
 
     </div>
 
-    <!-- Boton flotante de Aviso de Privacidad -->
-    <button class="fab-privacy" id="fabPrivacy" title="Aviso de Privacidad">
+    <!-- Boton flotante de Aviso de Privacidad (oculto temporalmente - codigo conservado) -->
+    <button class="fab-privacy" id="fabPrivacy" title="Aviso de Privacidad" style="display:none;">
         <i data-lucide="shield-check"></i>
         <span class="fab-pulse" id="fabPulse"></span>
     </button>
@@ -2234,6 +2354,10 @@ function fyttsa_applyPrivilegeMenu() {
         // ===== Auto-mostrar al inicio de sesion =====
         // El aviso se muestra SIEMPRE al cargar la pagina.
         function pvAutoShow() {
+            // Aviso de privacidad DESHABILITADO temporalmente: no se muestra ni exige firma.
+            // TODO el codigo del modal (PRIVACY_HTML, pvShow, firma electronica, etc.) se conserva intacto
+            // para reactivarlo cuando se requiera: basta con eliminar este 'return'.
+            return;
             // Scroll al inicio del dashboard
             window.scrollTo(0, 0);
             const contentEl = document.querySelector('.content');
