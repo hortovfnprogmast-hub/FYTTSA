@@ -90,7 +90,7 @@
                 <div class="form-grid">
                     <div class="form-group">
                         <label>Proyecto *</label>
-                        <select class="form-select" id="i-proyecto"></select>
+                        <select class="form-select" id="i-proyecto" onchange="render()"></select>
                     </div>
                     <div class="form-group">
                         <label>Tipo *</label>
@@ -243,9 +243,11 @@
         }
 
         function render(){
+            var selProy=document.getElementById('i-proyecto').value;
             var list=load().slice().sort(function(a,b){return (b.fecha||'').localeCompare(a.fecha||'');});
+            if(selProy){ list=list.filter(function(r){return r.proyecto===selProy;}); }
             var tb=document.getElementById('tbody-ingresos');
-            if(!list.length){ tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><i data-lucide="inbox"></i><div>Sin ingresos registrados.</div></div></td></tr>'; }
+            if(!list.length){ tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><i data-lucide="inbox"></i><div>'+(selProy?('Sin ingresos registrados para '+escapeHtml(selProy)+'.'):'Sin ingresos registrados.')+'</div></div></td></tr>'; }
             else {
                 tb.innerHTML=list.map(function(r){
                     var badgeCls = r.tipo==='finiquito'?'badge-success':r.tipo==='segundo pago'?'badge-warning':'badge-info';

@@ -50,7 +50,7 @@
         .label-card{background:#fff;border-radius:14px;padding:14px 16px;border:1px solid var(--border-color);border-left:5px solid var(--primary-blue)}
         .label-card.contratado{border-left-color:#1E293B}
         .label-card.proyectado{border-left-color:#64748B}
-        .label-card.cobrado{border-left-color:#10b981}
+        .label-card.cobrado{border-left-color:#1F6E78}
         .label-card.gastado{border-left-color:#B91C1C}
         .label-card.disponible{border-left-color:#0284C7}
         .label-card .lt{font-size:10.5px;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:.4px}
@@ -175,14 +175,15 @@
             var proyT=0; Object.keys(d.proyMap).forEach(function(k){ proyT+=(+d.proyMap[k]||0); });
             var disp=e4-d.gastado;
             var vals=[e4, proyT, d.cobrado, d.gastado, disp];
+            var yMaxRes=Math.ceil(Math.max(0,Math.max.apply(null,vals))/1000000)*1000000+1000000;
             box.innerHTML='<canvas id="chart-resumen"></canvas>';
             charts.resumen=new Chart(document.getElementById('chart-resumen').getContext('2d'),{
                 type:'bar',
                 data:{labels:['Contratado','Proyectado','Cobrado','Gastado','Disponible'],
-                    datasets:[{label:'Monto',data:vals,backgroundColor:['#1E293B','#64748B','#10b981','#B91C1C','#0284C7'],borderRadius:6,maxBarThickness:84,
+                    datasets:[{label:'Monto',data:vals,backgroundColor:['#1E293B','#64748B','#1F6E78','#B91C1C','#0284C7'],borderRadius:6,maxBarThickness:84,
                         datalabels:{display:true,anchor:'end',align:'top',color:'#1e293b',font:{size:11,weight:'700'},formatter:function(v){return '$'+fmtMoney(v);}}}]},
                 options:{responsive:true,maintainAspectRatio:false,
-                    scales:{y:{ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}},grid:{color:'#eef2f7'},beginAtZero:true},x:{grid:{display:false}}},
+                    scales:{y:{max:yMaxRes,ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}},grid:{color:'#eef2f7'},beginAtZero:true},x:{grid:{display:false}}},
                     plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){return c.label+': $'+fmtMoney(c.raw);}}},datalabels:{display:true}}}
                 ,plugins:[window.ChartDataLabels]});
         }
@@ -223,14 +224,15 @@
             box.innerHTML='<canvas id="chart-familias"></canvas>';
             var proy=fams.map(function(f){return +(d.proyMap[f]||0).toFixed(2);});
             var ero=fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});
+            var yMaxFam=Math.ceil(Math.max(0,Math.max.apply(null,proy.concat(ero)))/200000)*200000+200000;
             charts.familias=new Chart(document.getElementById('chart-familias').getContext('2d'),{
                 type:'bar',
                 data:{labels:fams.map(famLabel),datasets:[
-                    {label:'Proyectado',data:proy,backgroundColor:'#1f6e78',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#0f5159',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
-                    {label:'Erogado',data:ero,backgroundColor:'#f59e0b',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#7c2d12',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
+                    {label:'Proyectado',data:proy,backgroundColor:'#64748B',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
+                    {label:'Erogado',data:ero,backgroundColor:'#B91C1C',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,
-                    scales:{y:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}},grid:{color:'#eef2f7'}},x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,minRotation:30}}},
+                    scales:{y:{max:yMaxFam,beginAtZero:true,ticks:{stepSize:200000,callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}},grid:{color:'#eef2f7'}},x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,minRotation:30}}},
                     plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11},padding:10}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}},datalabels:{display:false}}}
                 ,plugins:[window.ChartDataLabels]});
         }
