@@ -232,8 +232,9 @@
                     {label:'Erogado',data:ero,backgroundColor:'#FE5C0F',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,
+                    interaction:{mode:'index',intersect:false},
                     scales:{y:{max:yMaxFam,beginAtZero:true,ticks:{stepSize:200000,callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}},grid:{color:'#eef2f7'}},x:{grid:{display:false},ticks:{font:{size:10},maxRotation:45,minRotation:30}}},
-                    plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11},padding:10}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}},datalabels:{display:false}}}
+                    plugins:{legend:{position:'bottom',labels:{boxWidth:14,font:{size:11},padding:10}},tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);},afterBody:function(items){var i=items[0].dataIndex;var p=proy[i]||0,e=ero[i]||0,d=p-e;var pct=p>0?(d/p*100).toFixed(2):'0.00';return ['Diferencia: $'+fmtMoney(d),'Porcentaje: '+pct+'%'];}}},datalabels:{display:false}}}
                 ,plugins:[window.ChartDataLabels]});
         }
 

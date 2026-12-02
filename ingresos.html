@@ -62,6 +62,10 @@
         .table-wrap{ overflow-x:auto; }
         .kpi-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:18px; }
         .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
+        .kpi-card.kpi-total{border-left-color:#1E293B}
+        .kpi-card.kpi-anticipo{border-left-color:#183F62}
+        .kpi-card.kpi-segundo{border-left-color:#7FA2B8}
+        .kpi-card.kpi-finiquito{border-left-color:#FE5C0F}
         .kpi-value { font-size:22px; font-weight:800; color:var(--text-main); }
         .kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; }
         .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; z-index:1000; padding:16px; }
@@ -260,10 +264,10 @@
             var porTipo={ anticipo:0, 'segundo pago':0, finiquito:0 };
             list.forEach(function(r){ porTipo[r.tipo]=(porTipo[r.tipo]||0)+(r.subtotal||0); });
             document.getElementById('kpi-row').innerHTML=
-                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total cobrado</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(porTipo['anticipo'])+'</div><div class="kpi-label">Anticipos (50%)</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(porTipo['segundo pago'])+'</div><div class="kpi-label">Segundos pagos (30%)</div></div>'+
-                '<div class="kpi-card"><div class="kpi-value">$'+fmtMoney(porTipo['finiquito'])+'</div><div class="kpi-label">Finiquitos</div></div>';
+                '<div class="kpi-card kpi-total"><div class="kpi-value">$'+fmtMoney(total)+'</div><div class="kpi-label">Total cobrado</div></div>'+
+                '<div class="kpi-card kpi-anticipo"><div class="kpi-value">$'+fmtMoney(porTipo['anticipo'])+'</div><div class="kpi-label">Anticipos (50%)</div></div>'+
+                '<div class="kpi-card kpi-segundo"><div class="kpi-value">$'+fmtMoney(porTipo['segundo pago'])+'</div><div class="kpi-label">Segundos pagos (30%)</div></div>'+
+                '<div class="kpi-card kpi-finiquito"><div class="kpi-value">$'+fmtMoney(porTipo['finiquito'])+'</div><div class="kpi-label">Finiquitos</div></div>';
             lucide.createIcons();
         }
 
