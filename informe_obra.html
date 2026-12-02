@@ -151,7 +151,7 @@
 
             <div class="labels-grid" id="labels-grid">
                 <div class="label-card contratado"><div class="lt">Contratado</div><div class="lv" id="lv-contratado">$0.00</div><div class="lp" id="lp-contratado">100.00%</div></div>
-                <div class="label-card proyectado"><div class="lt">Proyectado</div><div class="lv" id="lv-proyectado">$0.00</div><div class="lp" id="lp-proyectado">0.00%</div></div>
+                <div class="label-card proyectado"><div class="lt">Viabilidad</div><div class="lv" id="lv-proyectado">$0.00</div><div class="lp" id="lp-proyectado">0.00%</div></div>
                 <div class="label-card cobrado"><div class="lt">Cobrado</div><div class="lv" id="lv-cobrado">$0.00</div><div class="lp" id="lp-cobrado">0.00%</div></div>
                 <div class="label-card gastado"><div class="lt">Gastado</div><div class="lv" id="lv-gastado">$0.00</div><div class="lp" id="lp-gastado">0.00%</div></div>
                 <div class="label-card disponible"><div class="lt">Disponible</div><div class="lv" id="lv-disponible">$0.00</div><div class="lp" id="lp-disponible">0.00%</div></div>
@@ -165,12 +165,12 @@
             <div class="tab-content active" id="tab-informe">
                 <div class="card">
                     <div class="card-title"><i data-lucide="git-compare"></i> Análisis de variaciones de costos <span class="card-sum" id="sum-var"></span></div>
-                    <div class="card-note">Edita la columna <b>Proyectado</b> directo o con el lápiz de <b>Acción</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Proyectado / Contratado · %E = Erogado / Contratado.</div>
-                    <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th><th class="accion">Acción</th><th>Editado</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
+                    <div class="card-note">Edita la columna <b>Viabilidad</b> directo o con el lápiz de <b>Acción</b>. Erogado = gastado aceptado. Contratado = importe total ÷ 1.16 · %P = Viabilidad / Contratado · %E = Erogado / Contratado.</div>
+                    <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Partida</th><th class="money">Viabilidad</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th><th class="accion">Acción</th><th>Editado</th></tr></thead><tbody id="tbody-var"></tbody></table></div>
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="layers"></i> Erogación por partida de insumo</div>
-                    <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Ejercido</th><th class="money">%E</th></tr></thead><tbody id="tbody-ins"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Partida</th><th class="money">Viabilidad</th><th class="money">%P</th><th class="money">Ejercido</th><th class="money">%E</th></tr></thead><tbody id="tbody-ins"></tbody></table></div>
                 </div>
                 <button class="btn" style="margin-bottom:10px" onclick="location.href='gastos.html?from=informe&obra='+encodeURIComponent(localStorage.getItem('fyttsa_obra_sel')||'')"><i data-lucide="plus"></i> Nuevo gasto</button>
                 <div class="card">
@@ -237,7 +237,7 @@
 
             <div class="tab-content" id="tab-dashboard">
                 <div class="card">
-                    <div class="card-title"><i data-lucide="wallet"></i> Resumen financiero <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Contratado, proyectado, cobrado, gastado y disponible</span></div>
+                    <div class="card-title"><i data-lucide="wallet"></i> Resumen financiero <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Contratado, viabilidad, cobrado, gastado y disponible</span></div>
                     <div class="chart-box" id="box-resumen"><canvas id="chart-resumen"></canvas></div>
                 </div>
                 <div class="card">
@@ -245,7 +245,7 @@
                     <div class="chart-box" id="box-flujo"><canvas id="chart-flujo"></canvas></div>
                 </div>
                 <div class="card">
-                    <div class="card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Proyectado vs Erogado</span></div>
+                    <div class="card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Viabilidad vs Erogado</span></div>
                     <div class="chart-box" id="box-familias"><canvas id="chart-familias"></canvas></div>
                 </div>
             </div>
@@ -282,6 +282,7 @@
         var TIPOS_INSUMO=[['MATERIALES','Materiales'],['MANO DE OBRA','Mano de Obra'],['CONTRATISTAS','Contratistas'],['ARRENDAMIENTOS','Arrendamientos'],['SINDICATO','Sindicato'],['INDIRECTOS','Indirectos']];
         function tipoInsumo(fam){ var n=(fam||'').toUpperCase(); if(/^SUB/.test(n))return 'CONTRATISTAS'; if(/^MOO/.test(n))return 'MANO DE OBRA'; if(/^SIN/.test(n))return 'SINDICATO'; if(/^EVH/.test(n))return 'ARRENDAMIENTOS'; if(/^IND/.test(n))return 'INDIRECTOS'; if(/^MAT/.test(n))return 'MATERIALES'; return 'OTROS'; }
         function famLabel(f){ if(!f||f==='Sin datos')return f||''; if(f==='SINDICATO')return 'SINDICATO'; if(f==='EVHARRENDAMIENTO')return 'ARRENDAMIENTOS'; return f.slice(3); }
+        function normFam(f){ var n=String(f||'').toUpperCase(); if(n.indexOf('EVH')===0) return 'EVHARRENDAMIENTO'; return f; }
 
         async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}var cv=null;if(_fyttsaFbReady){try{var d=await _fyttsaDb.collection('datos_app').doc(keys[i]).get();if(d.exists&&d.data().value!==undefined){cv=d.data().value;}}catch(e){}}var lv=null;try{var raw=localStorage.getItem(keys[i]);lv=raw?JSON.parse(raw):null;}catch(e){}if(cv!==null&&cv!==undefined){localStorage.setItem(keys[i],JSON.stringify(cv));}else if(lv!==null&&lv!==undefined){if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(keys[i]).set({value:lv,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}}}}catch(e){console.warn('[hydrate] '+keys[i]+':',e);}}}
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
@@ -300,7 +301,7 @@
             var n=parseFloat(String(el.value).replace(/[$,]/g,''));
             if(!el.value || !n) el.value='';
         }
-        function moneyFocusPeso(el){ // campos con $ (lo proyectado): deja el signo listo para escribir
+        function moneyFocusPeso(el){ // campos con $ (la viabilidad): deja el signo listo para escribir
             var n=parseFloat(String(el.value).replace(/[$,]/g,''));
             if(!el.value || !n) el.value='$';
         }
@@ -342,10 +343,10 @@
             var gastadoTotal=gastos.reduce(function(s,g){return s+(g.gasto||0);},0);
             var cobradoTotal=ingresos.reduce(function(s,i){return s+(i.importe||0);},0);
             var eroMap={}; FAMILIAS.forEach(function(f){eroMap[f]=0;});
-            gastos.forEach(function(g){ var f=g.familia||'OTROS'; if(!(f in eroMap))eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
+            gastos.forEach(function(g){ var f=normFam(g.familia||'OTROS'); if(!(f in eroMap))eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
             var meta=loadImportesObras()[obra]||{};
             var importe=meta.importe||0;
-            var proyMap=(loadProyectados()[obra]||{});
+            var _pm=loadProyectados()[obra]||{}; var proyMap={}; Object.keys(_pm).forEach(function(k){ var nk=normFam(k); proyMap[nk]=(+proyMap[nk]||0)+(+_pm[k]||0); });
             return {obra:obra, gastos:gastos, ingresos:ingresos, gastosAll:gastosAll, ingresosAll:ingresosAll, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:proyMap, importe:importe, meta:meta};
         }
 
@@ -415,12 +416,12 @@
                     '<td class="money">$'+fmtMoney(ero)+'</td>'+
                     '<td class="money">'+pct(ero)+'</td>'+
                     '<td class="money '+(dif<0?'neg':'pos')+'">'+(dif<0?'-':'')+'$'+fmtMoney(Math.abs(dif))+'</td>'+
-                    '<td class="accion" style="white-space:nowrap"><button class="btn-mini" onclick="editarProy(\''+f+'\')" title="Editar importe proyectado"><i data-lucide="pencil"></i></button></td>'+
+                    '<td class="accion" style="white-space:nowrap"><button class="btn-mini" onclick="editarProy(\''+f+'\')" title="Editar importe viabilidad"><i data-lucide="pencil"></i></button></td>'+
                     '<td class="editado">'+(m&&m.fecha?fmtFechaHora(m.fecha):'—')+'</td></tr>';
             }).join('');
             var td=tP-tE;
             html+='<tr class="total"><td colspan="2" class="partida">TOTAL</td><td class="money">$'+fmtMoney(tP)+'</td><td class="money">'+pct(tP)+'</td><td class="money">$'+fmtMoney(tE)+'</td><td class="money">'+pct(tE)+'</td><td class="money '+(td<0?'neg':'pos')+'">'+(td<0?'-':'')+'$'+fmtMoney(Math.abs(td))+'</td><td class="accion"></td><td class="editado">'+(ultEd?fmtFechaHora(ultEd):'—')+'</td></tr>';
-            document.getElementById('sum-var').textContent='Total proyectado: $'+fmtMoney(tP);
+            document.getElementById('sum-var').textContent='Total viabilidad: $'+fmtMoney(tP);
             document.getElementById('tbody-var').innerHTML=html;
         }
 
@@ -508,7 +509,7 @@
             box.innerHTML='<canvas id="chart-resumen"></canvas>';
             charts.resumen=new Chart(document.getElementById('chart-resumen').getContext('2d'),{
                 type:'bar',
-                data:{labels:['Contratado','Proyectado','Cobrado','Gastado','Disponible'],
+                data:{labels:['Contratado','Viabilidad','Cobrado','Gastado','Disponible'],
                     datasets:[{label:'Monto',data:vals,backgroundColor:['#1E293B','#183F62','#7FA2B8','#FE5C0F','#AED5EA'],borderRadius:6,maxBarThickness:84,
                         datalabels:{display:true,anchor:'end',align:'top',color:'#1e293b',font:{size:11,weight:'700'},formatter:function(v){return '$'+fmtMoney(v);}}}]},
                 options:{responsive:true,maintainAspectRatio:false,
@@ -555,7 +556,7 @@
             charts.familias=new Chart(document.getElementById('chart-familias').getContext('2d'),{
                 type:'bar',
                 data:{labels:fams.map(famLabel),datasets:[
-                    {label:'Proyectado',data:proy,backgroundColor:'#183F62',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
+                    {label:'Viabilidad',data:proy,backgroundColor:'#183F62',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
                     {label:'Erogado',data:ero,backgroundColor:'#FE5C0F',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,
@@ -803,7 +804,7 @@
             renderTodo();
         }
 
-        // ===== Proyectado: edición con lápiz y fecha de edición =====
+        // ===== Viabilidad: edición con lápiz y fecha de edición =====
         function loadProyMeta(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados_meta')||'{}');}catch(e){return {};} }
         function saveProyMeta(o){ fyttsa_saveDataSync('fyttsa_proyectados_meta', o); }
         function editarProy(fam){
@@ -812,9 +813,9 @@
             var proy=+(pm[fam]||0);
             var h=document.getElementById('modal-host');
             h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box" style="max-width:420px">'+
-                '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar proyectado</div>'+
+                '<div class="modal-title"><i data-lucide="pencil" style="width:18px;height:18px"></i> Editar viabilidad</div>'+
                 '<p style="font-size:13px;color:var(--text-main);margin-bottom:12px">Familia: <b>'+escapeHtml(fam)+'</b></p>'+
-                '<div class="form-group"><label>Importe proyectado</label><input type="text" inputmode="decimal" class="form-input" id="ed-proy-val" value="$'+fmtMoney(proy)+'" style="max-width:240px" onfocus="moneyFocusPeso(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this,\'$\')"></div>'+
+                '<div class="form-group"><label>Importe viabilidad</label><input type="text" inputmode="decimal" class="form-input" id="ed-proy-val" value="$'+fmtMoney(proy)+'" style="max-width:240px" onfocus="moneyFocusPeso(this)" oninput="moneyTyping(this)" onblur="moneyBlur(this,\'$\')"></div>'+
                 '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
                 '<button class="btn" id="btn-guardar-proy"><i data-lucide="save"></i> Guardar</button></div></div></div>';
             document.getElementById('btn-guardar-proy').addEventListener('click',function(){
@@ -991,7 +992,7 @@
             var m=loadProyMeta(); if(!m[OBRA_SEL])m[OBRA_SEL]={};
             m[OBRA_SEL][fam]={fecha:new Date().toISOString(), usuario:currentUser()};
             saveProyMeta(m);
-            showToast('Proyectado de '+fam+' guardado');
+            showToast('Viabilidad de '+fam+' guardado');
             renderTodo();
         }
 

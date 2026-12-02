@@ -81,14 +81,14 @@
 
             <div class="labels-grid" id="labels-grid">
                 <div class="label-card contratado"><div class="lt">Contratado</div><div class="lv" id="lv-contratado">$0.00</div><div class="lp" id="lp-contratado">100.00%</div></div>
-                <div class="label-card proyectado"><div class="lt">Proyectado</div><div class="lv" id="lv-proyectado">$0.00</div><div class="lp" id="lp-proyectado">0.00%</div></div>
+                <div class="label-card proyectado"><div class="lt">Viabilidad</div><div class="lv" id="lv-proyectado">$0.00</div><div class="lp" id="lp-proyectado">0.00%</div></div>
                 <div class="label-card cobrado"><div class="lt">Cobrado</div><div class="lv" id="lv-cobrado">$0.00</div><div class="lp" id="lp-cobrado">0.00%</div></div>
                 <div class="label-card gastado"><div class="lt">Gastado</div><div class="lv" id="lv-gastado">$0.00</div><div class="lp" id="lp-gastado">0.00%</div></div>
                 <div class="label-card disponible"><div class="lt">Disponible</div><div class="lv" id="lv-disponible">$0.00</div><div class="lp" id="lp-disponible">0.00%</div></div>
             </div>
 
             <div class="card">
-                <div class="card-title"><i data-lucide="wallet"></i> Resumen financiero <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Contratado, proyectado, cobrado, gastado y disponible</span></div>
+                <div class="card-title"><i data-lucide="wallet"></i> Resumen financiero <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Contratado, viabilidad, cobrado, gastado y disponible</span></div>
                 <div class="chart-box" id="box-resumen"><canvas id="chart-resumen"></canvas></div>
             </div>
             <div class="card">
@@ -96,7 +96,7 @@
                 <div class="chart-box" id="box-flujo"><canvas id="chart-flujo"></canvas></div>
             </div>
             <div class="card">
-                <div class="card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Proyectado vs Erogado</span></div>
+                <div class="card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Viabilidad vs Erogado</span></div>
                 <div class="chart-box" id="box-familias"><canvas id="chart-familias"></canvas></div>
             </div>
         </main>
@@ -191,7 +191,7 @@
             box.innerHTML='<canvas id="chart-resumen"></canvas>';
             charts.resumen=new Chart(document.getElementById('chart-resumen').getContext('2d'),{
                 type:'bar',
-                data:{labels:['Contratado','Proyectado','Cobrado','Gastado','Disponible'],
+                data:{labels:['Contratado','Viabilidad','Cobrado','Gastado','Disponible'],
                     datasets:[{label:'Monto',data:vals,backgroundColor:['#1E293B','#183F62','#7FA2B8','#FE5C0F','#AED5EA'],borderRadius:6,maxBarThickness:84,
                         datalabels:{display:true,anchor:'end',align:'top',color:'#1e293b',font:{size:11,weight:'700'},formatter:function(v){return '$'+fmtMoney(v);}}}]},
                 options:{responsive:true,maintainAspectRatio:false,
@@ -240,7 +240,7 @@
             charts.familias=new Chart(document.getElementById('chart-familias').getContext('2d'),{
                 type:'bar',
                 data:{labels:fams.map(famLabel),datasets:[
-                    {label:'Proyectado',data:proy,backgroundColor:'#183F62',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
+                    {label:'Viabilidad',data:proy,backgroundColor:'#183F62',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
                     {label:'Erogado',data:ero,backgroundColor:'#FE5C0F',borderRadius:4,maxBarThickness:46,datalabels:{display:true,anchor:'end',align:'top',rotation:-90,color:'#1e293b',font:{size:9,weight:'700'},formatter:function(v){return v?('$'+fmtMoney(v)):'';}}}
                 ]},
                 options:{responsive:true,maintainAspectRatio:false,
