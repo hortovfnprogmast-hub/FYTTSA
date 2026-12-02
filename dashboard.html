@@ -158,10 +158,10 @@
             var gastadoTotal=gastos.reduce(function(s,g){return s+(g.gasto||0);},0);
             var cobradoTotal=ingresos.reduce(function(s,i){return s+(i.importe||0);},0);
             var eroMap={}; FAMILIAS.forEach(function(f){eroMap[f]=0;});
-            gastos.forEach(function(g){ var f=g.familia||'OTROS'; if(!(f in eroMap))eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
+            gastos.forEach(function(g){ var f=normFam(g.familia||'OTROS'); if(!(f in eroMap))eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
             var meta=loadImportesObras()[obra]||{};
             var importe=meta.importe||0;
-            var proyMap=(loadProyectados()[obra]||{});
+            var _pm=loadProyectados()[obra]||{}; var proyMap={}; Object.keys(_pm).forEach(function(k){ var nk=normFam(k); proyMap[nk]=(+proyMap[nk]||0)+(+_pm[k]||0); });
             return {obra:obra, gastos:gastos, ingresos:ingresos, gastosAll:gastosAll, ingresosAll:ingresosAll, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:proyMap, importe:importe, meta:meta};
         }
 
@@ -228,6 +228,7 @@
         }
 
         function famLabel(f){ if(!f||f==='Sin datos')return f||''; if(f==='SINDICATO')return 'SINDICATO'; if(f==='EVHARRENDAMIENTO')return 'ARRENDAMIENTOS'; return f.slice(3); }
+        function normFam(f){ var n=String(f||'').toUpperCase(); if(n.indexOf('EVH')===0||n.indexOf('EYH')===0) return 'EVHARRENDAMIENTO'; return f; }
         function renderFamilias(d){
             var box=document.getElementById('box-familias');
             var fams=FAMILIAS.filter(function(f){return (d.eroMap[f]||0)>0||(d.proyMap[f]||0)>0;});

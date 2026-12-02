@@ -282,7 +282,7 @@
         var TIPOS_INSUMO=[['MATERIALES','Materiales'],['MANO DE OBRA','Mano de Obra'],['CONTRATISTAS','Contratistas'],['ARRENDAMIENTOS','Arrendamientos'],['SINDICATO','Sindicato'],['INDIRECTOS','Indirectos']];
         function tipoInsumo(fam){ var n=(fam||'').toUpperCase(); if(/^SUB/.test(n))return 'CONTRATISTAS'; if(/^MOO/.test(n))return 'MANO DE OBRA'; if(/^SIN/.test(n))return 'SINDICATO'; if(/^EVH/.test(n))return 'ARRENDAMIENTOS'; if(/^IND/.test(n))return 'INDIRECTOS'; if(/^MAT/.test(n))return 'MATERIALES'; return 'OTROS'; }
         function famLabel(f){ if(!f||f==='Sin datos')return f||''; if(f==='SINDICATO')return 'SINDICATO'; if(f==='EVHARRENDAMIENTO')return 'ARRENDAMIENTOS'; return f.slice(3); }
-        function normFam(f){ var n=String(f||'').toUpperCase(); if(n.indexOf('EVH')===0) return 'EVHARRENDAMIENTO'; return f; }
+        function normFam(f){ var n=String(f||'').toUpperCase(); if(n.indexOf('EVH')===0||n.indexOf('EYH')===0) return 'EVHARRENDAMIENTO'; return f; }
 
         async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}var cv=null;if(_fyttsaFbReady){try{var d=await _fyttsaDb.collection('datos_app').doc(keys[i]).get();if(d.exists&&d.data().value!==undefined){cv=d.data().value;}}catch(e){}}var lv=null;try{var raw=localStorage.getItem(keys[i]);lv=raw?JSON.parse(raw):null;}catch(e){}if(cv!==null&&cv!==undefined){localStorage.setItem(keys[i],JSON.stringify(cv));}else if(lv!==null&&lv!==undefined){if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(keys[i]).set({value:lv,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}}}}catch(e){console.warn('[hydrate] '+keys[i]+':',e);}}}
         function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
@@ -400,8 +400,8 @@
             var e4=d.importe/1.16;
             function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
             var rows=FAMILIAS.slice().reverse();
-            Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
-            var meta=(loadProyMeta()[d.obra]||{});
+            Object.keys(d.eroMap).forEach(function(f){ var nf=normFam(f); if(rows.indexOf(nf)===-1) rows.push(nf); });
+            var _mm=loadProyMeta()[d.obra]||{}; var meta={}; Object.keys(_mm).forEach(function(k){ var nk=normFam(k); var v=_mm[k]; if(!meta[nk]||(v&&v.fecha&&(!meta[nk].fecha||v.fecha>meta[nk].fecha))) meta[nk]=v; });
             var tP=0,tE=0,ultEd=null;
             var html=rows.map(function(f){
                 var proy=+(d.proyMap[f]||0); var ero=+(d.eroMap[f]||0);
