@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingresos y Gastos | FYTTSA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --purple:#8b5cf6; --teal:#1f6e78; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-color); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:white; border-bottom:1px solid var(--border-color); z-index:50; flex-shrink:0; }
+        .header-left { display:flex; align-items:center; gap:15px; }
+        .menu-btn { background:none; border:none; cursor:pointer; color:var(--text-main); padding:5px; }
+        .header-title { margin:0; font-size:15px; font-weight:700; color:var(--primary-blue); display:none; }
+        @media (min-width:768px){ .header-title{ display:block; } }
+        .header-right { display:flex; align-items:center; gap:12px; }
+        .user-initial { width:35px; height:35px; border-radius:50%; background:var(--primary-blue); color:white; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; }
+        .main-layout { display:flex; flex:1; overflow:hidden; }
+        .sidebar { width:260px; background:white; border-right:1px solid var(--border-color); overflow-y:auto; transition:transform .3s ease; flex-shrink:0; }
+        @media (max-width:768px){ .sidebar{ position:fixed; height:calc(100vh - 60px); transform:translateX(-100%); z-index:40; } .sidebar.open{ transform:translateX(0); } .header-title{ display:none; } }
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 15px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: #e8e8e8 !important; color: #000000 !important; font-weight: 700 !important; border-left: 4px solid #000000 !important; border-radius: 8px !important; }
+        .nav-item.active i { color: var(--primary-blue); }
+        .content { flex:1; padding:22px; overflow-y:auto; }
+        @media (max-width:768px){ .content{ padding:14px; } }
+        .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:4px; }
+        .page-title i { width:28px; height:28px; }
+        .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:16px; }
+        .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:16px; }
+        .filter-bar label { font-size:12px; font-weight:600; color:var(--text-muted); }
+        .filter-bar select { padding:9px 12px; border:1px solid var(--border-color); border-radius:10px; font-size:13px; font-family:inherit; background:white; font-weight:600; }
+        .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px; }
+        .kpi-card { background:white; border-radius:14px; padding:16px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
+        .kpi-card.gastado { border-left-color:var(--danger); }
+        .kpi-card.cierre { border-left-color:var(--warning); }
+        .kpi-card.cobrado { border-left-color:var(--success); }
+        .kpi-value { font-size:20px; font-weight:800; color:var(--text-main); }
+        .kpi-label { font-size:11px; color:var(--text-muted); font-weight:600; text-transform:uppercase; }
+        .card { background:white; border-radius:18px; padding:22px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); margin-bottom:18px; }
+        .card-title { font-size:15px; font-weight:700; color:var(--text-main); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .card-title i { color:var(--primary-blue); width:20px; height:20px; }
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        th, td { padding:9px 12px; text-align:left; border-bottom:1px solid var(--border-color); }
+        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:10.5px; }
+        th.money, td.money { text-align:right; }
+        .resumen-table tr:first-child td { font-weight:800; background:#f1f5f9; }
+        .resumen-table td.money input.ef-input { text-align:right; width:180px; padding:6px 10px; border:1px solid var(--border-color); border-radius:8px; font-weight:700; font-family:inherit; font-size:13px; color:var(--primary-blue); }
+        .chart-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; }
+        .chart-card { background:white; border-radius:18px; padding:18px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); }
+        .chart-card.full { grid-column:1/-1; }
+        .chart-card-title { font-size:14px; font-weight:700; color:var(--text-main); margin-bottom:10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .chart-card-title i { color:var(--primary-blue); width:18px; height:18px; }
+        .chart-card-title span { font-size:11px; color:var(--text-muted); font-weight:500; }
+        .chart-box { position:relative; height:340px; }
+        .empty-chart { display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; min-height:300px; color:var(--text-muted); text-align:center; gap:8px; padding:20px; }
+        .empty-chart i { width:38px; height:38px; opacity:.4; }
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:white; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transition:opacity .25s; pointer-events:none; }
+        .toast.show{ opacity:1; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left"><button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button><h1 class="header-title">FYTTSA</h1></div>
+        <div class="header-right"><div class="user-initial" id="user-initial">U</div></div>
+    </header>
+    <script>try{lucide.createIcons()}catch(e){}</script>
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="content">
+            <div class="page-title"><i data-lucide="pie-chart"></i> Ingresos y Gastos</div>
+            <div class="page-subtitle">Dashboard consolidado con datos reales de ingresos y gastos registrados en la obra.</div>
+
+            <div class="filter-bar">
+                <label>Obra:</label>
+                <select id="f-obra" onchange="renderTodo()"><option value="">Todas las obras</option></select>
+            </div>
+
+            <div class="kpi-grid" id="kpi-grid"></div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="scale"></i> Resumen de la obra</div>
+                <div class="page-subtitle" style="margin-bottom:12px">El "Importe total de las obras (E4)" lo capturas tú; es el denominador de los porcentajes (%P, %E) en Variaciones de Costos.</div>
+                <div class="table-wrap">
+                    <table class="resumen-table">
+                        <thead><tr><th>Concepto</th><th class="money">Importe</th><th class="money">%</th></tr></thead>
+                        <tbody id="tbody-resumen"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="chart-grid">
+                <div class="chart-card full">
+                    <div class="chart-card-title"><i data-lucide="trending-up"></i> Cronograma de Flujo <span>· Saldo acumulado (cobrado − gastado) con hitos de pago</span></div>
+                    <div class="chart-box" id="box-flujo"><canvas id="chart-flujo"></canvas></div>
+                </div>
+                <div class="chart-card full">
+                    <div class="chart-card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span>· Proyectado vs Erogado (captura proyecciones en Variaciones de Costos)</span></div>
+                    <div class="chart-box" id="box-familias"><canvas id="chart-familias"></canvas></div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>
+    // ===== FYTTSA Firestore sync (cross-device data, shared) =====
+    var FYTTSA_FB={apiKey:"AIzaSyD9Ihkh0NaP5vVbKntobmVTb53T0yDAZjU",authDomain:"fyttsa-ae508.firebaseapp.com",projectId:"fyttsa-ae508",storageBucket:"fyttsa-ae508.firebasestorage.app",messagingSenderId:"860564632264",appId:"1:860564632264:web:30edf5a8f837e284ab2bfd",measurementId:"G-7PQ1R77YJ3"};
+    var _fyttsaDb=null,_fyttsaFbReady=false;
+    function _fyttsaInitFirebase(){if(typeof firebase==='undefined')return false;if(!firebase.apps.length)firebase.initializeApp(FYTTSA_FB);if(firebase.firestore){_fyttsaDb=firebase.firestore();_fyttsaFbReady=true;return true;}return false;}
+    if(typeof firebase!=='undefined'){_fyttsaInitFirebase();}
+    window.addEventListener('load',function(){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}});
+    function fyttsa_getUserId(){return localStorage.getItem('usuario')||null;}
+    async function fyttsa_loadData(key){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{var doc=await _fyttsaDb.collection('datos_app').doc(key).get();if(doc.exists&&doc.data().value!==undefined){return doc.data().value;}}catch(e){console.warn('[FYTTSA] load fail:',e);}}try{var raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}}
+    function fyttsa_saveDataSync(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(key).set({value:value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){console.warn('[FYTTSA] save fail:',e);}}}
+    </script>
+    <script>
+        function _fyttsa_applyMenuVisibility(){var p=String(localStorage.getItem('privilegio')||'1').trim();var sb=document.getElementById('sidebar');if(!sb)return;var allowed={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};var a=allowed[p]||allowed['1'];sb.querySelectorAll('.sidebar-section').forEach(function(s){var sn=(s.getAttribute('data-section')||'').trim();if(!sn){var t=s.querySelector('.section-title');if(t)sn=t.textContent.trim();}s.style.display=(a.indexOf(sn)!==-1)?'':'none';});}
+        function _fyttsa_applyActiveStyle(){var a=document.querySelector('.nav-item.active');if(a){a.style.setProperty('background-color','#e8e8e8','important');a.style.setProperty('color','#000000','important');a.style.setProperty('font-weight','700','important');a.style.setProperty('border-left','4px solid #000000','important');a.style.setProperty('border-radius','8px','important');}}
+        function fyttsa_applyPrivilegeMenu(){_fyttsa_applyMenuVisibility();}
+        (function(){var s=false;function st(){if(s)return;s=true;setInterval(_fyttsa_applyActiveStyle,300);}document.addEventListener('DOMContentLoaded',st);var sb=document.getElementById('sidebar');if(sb&&window.MutationObserver){new MutationObserver(function(){_fyttsa_applyMenuVisibility();st();}).observe(sb,{childList:true,subtree:true});}})();
+        function showToast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+        function cerrarSesion(){localStorage.clear();window.location.href='index.html';}
+
+        if(window.ChartDataLabels){ try{ Chart.register(window.ChartDataLabels); }catch(e){} }
+
+        var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
+
+        async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}var cv=null;if(_fyttsaFbReady){try{var d=await _fyttsaDb.collection('datos_app').doc(keys[i]).get();if(d.exists&&d.data().value!==undefined){cv=d.data().value;}}catch(e){}}var lv=null;try{var raw=localStorage.getItem(keys[i]);lv=raw?JSON.parse(raw):null;}catch(e){}if(cv!==null&&cv!==undefined){localStorage.setItem(keys[i],JSON.stringify(cv));}else if(lv!==null&&lv!==undefined){if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(keys[i]).set({value:lv,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}}}}catch(e){console.warn('[hydrate] '+keys[i]+':',e);}}}
+        function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
+        function loadIngresos(){ try{return JSON.parse(localStorage.getItem('fyttsa_ingresos')||'[]');}catch(e){return [];} }
+        function loadProyectados(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados')||'{}');}catch(e){return {};} }
+        function loadE4(){ return parseFloat(localStorage.getItem('fyttsa_importe_obras'))||0; }
+        function saveE4(v){ localStorage.setItem('fyttsa_importe_obras', String(v)); }
+        function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+        function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
+        function parseNum(s){ return parseFloat(String(s).replace(/[^0-9.-]/g,''))||0; }
+
+        var charts = {};
+        function destroyCharts(){ Object.keys(charts).forEach(function(k){ try{charts[k].destroy();}catch(e){} delete charts[k]; }); }
+
+        function getDatos(){
+            var obraSel = document.getElementById('f-obra').value;
+            var gastos = loadGastos().filter(function(g){return g.estatus==='aceptado';});
+            var ingresos = loadIngresos();
+            if(obraSel){
+                gastos = gastos.filter(function(g){return g.proyecto===obraSel;});
+                ingresos = ingresos.filter(function(i){return i.proyecto===obraSel;});
+            }
+            var gastadoTotal = gastos.reduce(function(s,g){return s+(g.gasto||0);},0);
+            var cobradoTotal = ingresos.reduce(function(s,i){return s+(i.subtotal||i.importe||0);},0);
+            var eroMap = {};
+            FAMILIAS.forEach(function(f){ eroMap[f]=0; });
+            gastos.forEach(function(g){ var f=g.familia||'OTROS'; if(!(f in eroMap)) eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
+            return { obraSel:obraSel, gastos:gastos, ingresos:ingresos, gastado:gastadoTotal, cobrado:cobradoTotal, eroMap:eroMap, proyMap:loadProyectados(), e4:loadE4() };
+        }
+
+        function renderKPIs(d){
+            var saldo = d.cobrado - d.gastado;
+            document.getElementById('kpi-grid').innerHTML =
+                '<div class="kpi-card cobrado"><div class="kpi-label">Total Ingresos</div><div class="kpi-value">$'+fmtMoney(d.cobrado)+'</div></div>'+
+                '<div class="kpi-card gastado"><div class="kpi-label">Total Gastos</div><div class="kpi-value">$'+fmtMoney(d.gastado)+'</div></div>'+
+                '<div class="kpi-card cierre"><div class="kpi-label">Saldo</div><div class="kpi-value" style="color:'+(saldo>=0?'var(--success)':'var(--danger)')+'">$'+fmtMoney(saldo)+'</div></div>'+
+                '<div class="kpi-card"><div class="kpi-label">Movimientos</div><div class="kpi-value">'+(d.ingresos.length+d.gastos.length)+'</div></div>';
+        }
+
+        function renderResumen(d){
+            var e4 = d.e4;
+            function pct(v){ return e4>0 ? (v/e4*100).toFixed(2)+'%' : '—'; }
+            var disp = e4 - d.gastado;
+            var util = d.cobrado - d.gastado;
+            document.getElementById('tbody-resumen').innerHTML =
+                '<tr><td>Importe total de las obras (E4)</td><td class="money"><input type="text" inputmode="decimal" class="ef-input" id="r-e4" value="'+fmtMoney(e4)+'" onchange="guardarE4()"></td><td class="money">100.00%</td></tr>'+
+                '<tr><td>Gastado</td><td class="money">$'+fmtMoney(d.gastado)+'</td><td class="money">'+pct(d.gastado)+'</td></tr>'+
+                '<tr><td>Cobrado</td><td class="money">$'+fmtMoney(d.cobrado)+'</td><td class="money">'+pct(d.cobrado)+'</td></tr>'+
+                '<tr><td>Disponible</td><td class="money">$'+fmtMoney(disp)+'</td><td class="money">'+pct(disp)+'</td></tr>'+
+                '<tr><td>Utilidad</td><td class="money">$'+fmtMoney(util)+'</td><td class="money">'+pct(util)+'</td></tr>';
+        }
+        function guardarE4(){ var v=parseNum(document.getElementById('r-e4').value); saveE4(v); showToast('Importe total de obras guardado'); renderTodo(); }
+
+        // ===== GRAFICA 1: Cronograma de Flujo (línea con marcadores) =====
+        function renderFlujo(d){
+            var box = document.getElementById('box-flujo');
+            var evts = [];
+            d.ingresos.forEach(function(i){ var m=(i.subtotal||i.importe||0); evts.push({fecha:i.fecha, monto:m, esIng:true, label:(i.tipo||'Ingreso')+' · $'+fmtMoney(m)}); });
+            d.gastos.forEach(function(g){ evts.push({fecha:g.fecha, monto:-(g.gasto||0), esIng:false, label:''}); });
+            evts.sort(function(a,b){return (a.fecha||'').localeCompare(b.fecha||'');});
+            if(!evts.length){
+                box.innerHTML='<div class="empty-chart"><i data-lucide="inbox"></i><div>Sin movimientos registrados. Captura ingresos y gastos para ver el flujo.</div></div>';
+                lucide.createIcons(); return;
+            }
+            box.innerHTML='<canvas id="chart-flujo"></canvas>';
+            var labels = evts.map(function(e){return fmtFecha(e.fecha);});
+            var cum=0; var data = evts.map(function(e){cum+=e.monto;return +cum.toFixed(2);});
+            var mLbl = evts.map(function(e){return e.label;});
+            charts.flujo = new Chart(document.getElementById('chart-flujo').getContext('2d'), {
+                type:'line',
+                data:{ labels:labels, datasets:[
+                    { label:'Saldo acumulado', data:data, borderColor:'#1f6e78', backgroundColor:'rgba(31,110,120,.12)', fill:true, tension:.25, borderWidth:2.5,
+                      pointRadius:function(ctx){ return evts[ctx.dataIndex].esIng?5:2.5; },
+                      pointBackgroundColor:function(ctx){ return evts[ctx.dataIndex].esIng?'#1f6e78':'#94a3b8'; },
+                      pointBorderColor:'#fff', pointBorderWidth:1.5 }
+                ]},
+                options:{ responsive:true, maintainAspectRatio:false, interaction:{mode:'index',intersect:false},
+                    scales:{ y:{ ticks:{callback:function(v){return '$'+(v/1000000).toFixed(2)+'M';}}, grid:{color:'#eef2f7'} },
+                             x:{ grid:{display:false}, ticks:{font:{size:9}, maxRotation:90, minRotation:45, autoSkip:true, maxTicksLimit:24} } },
+                    plugins:{ legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}},
+                        tooltip:{ callbacks:{ label:function(c){return 'Saldo: $'+fmtMoney(c.raw);}, title:function(items){var i=items[0].dataIndex; return fmtFecha(evts[i].fecha)+(evts[i].esIng?(' · '+evts[i].label):'');} } },
+                        datalabels:{ display:true, align:'top', anchor:'end', color:'#0f5159', backgroundColor:'rgba(255,255,255,.9)', borderRadius:4, padding:3, font:{size:9,weight:'700'},
+                            formatter:function(v,ctx){ return mLbl[ctx.dataIndex]||''; } } } },
+            plugins:[window.ChartDataLabels] });
+        }
+
+        // ===== GRAFICA 2: Comportamiento de Familias (barras con números) =====
+        function renderFamilias(d){
+            var box = document.getElementById('box-familias');
+            var fams = FAMILIAS.filter(function(f){ return (d.eroMap[f]||0)>0 || (d.proyMap[f]||0)>0; });
+            Object.keys(d.eroMap).forEach(function(f){ if(fams.indexOf(f)===-1 && (d.eroMap[f]||0)>0) fams.push(f); });
+            if(!fams.length){
+                box.innerHTML='<div class="empty-chart"><i data-lucide="inbox"></i><div>Sin gastos ni proyecciones. Registra gastos y captura proyecciones en "Variaciones de Costos".</div></div>';
+                lucide.createIcons(); return;
+            }
+            box.innerHTML='<canvas id="chart-familias"></canvas>';
+            var proy = fams.map(function(f){return +(d.proyMap[f]||0).toFixed(2);});
+            var ero = fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});
+            charts.familias = new Chart(document.getElementById('chart-familias').getContext('2d'), {
+                type:'bar',
+                data:{ labels:fams, datasets:[
+                    { label:'Proyectado', data:proy, backgroundColor:'#1f6e78', borderRadius:4, maxBarThickness:46,
+                      datalabels:{ display:true, anchor:'end', align:'top', rotation:-90, color:'#0f5159', font:{size:9,weight:'700'},
+                        formatter:function(v){ return v?('$'+fmtMoney(v)):''; } } },
+                    { label:'Erogado', data:ero, backgroundColor:'#f59e0b', borderRadius:4, maxBarThickness:46,
+                      datalabels:{ display:false } }
+                ]},
+                options:{ responsive:true, maintainAspectRatio:false,
+                    scales:{ y:{ ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}}, grid:{color:'#eef2f7'} },
+                             x:{ grid:{display:false}, ticks:{font:{size:10}, maxRotation:45, minRotation:30} } },
+                    plugins:{ legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}},
+                        tooltip:{ callbacks:{ label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);} } },
+                        datalabels:{ display:false } } },
+            plugins:[window.ChartDataLabels] });
+        }
+
+        function renderTodo(){
+            destroyCharts();
+            var d = getDatos();
+            renderKPIs(d);
+            renderResumen(d);
+            renderFlujo(d);
+            renderFamilias(d);
+            lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function(){
+            await hydrateFYTTSA(['fyttsa_gastos','fyttsa_ingresos','fyttsa_proyectados']);
+            var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
+            var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
+            document.getElementById('f-obra').innerHTML='<option value="">Todas las obras</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');
+            fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-ingresos-gastos');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
+            var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
+            renderTodo();
+        });
+    </script>
+</body>
+</html>

@@ -184,6 +184,17 @@
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
     <script>
+    // ===== FYTTSA Firestore sync (cross-device data, shared) =====
+    var FYTTSA_FB={apiKey:"AIzaSyD9Ihkh0NaP5vVbKntobmVTb53T0yDAZjU",authDomain:"fyttsa-ae508.firebaseapp.com",projectId:"fyttsa-ae508",storageBucket:"fyttsa-ae508.firebasestorage.app",messagingSenderId:"860564632264",appId:"1:860564632264:web:30edf5a8f837e284ab2bfd",measurementId:"G-7PQ1R77YJ3"};
+    var _fyttsaDb=null,_fyttsaFbReady=false;
+    function _fyttsaInitFirebase(){if(typeof firebase==='undefined')return false;if(!firebase.apps.length)firebase.initializeApp(FYTTSA_FB);if(firebase.firestore){_fyttsaDb=firebase.firestore();_fyttsaFbReady=true;return true;}return false;}
+    if(typeof firebase!=='undefined'){_fyttsaInitFirebase();}
+    window.addEventListener('load',function(){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}});
+    function fyttsa_getUserId(){return localStorage.getItem('usuario')||null;}
+    async function fyttsa_loadData(key){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{var doc=await _fyttsaDb.collection('datos_app').doc(key).get();if(doc.exists&&doc.data().value!==undefined){return doc.data().value;}}catch(e){console.warn('[FYTTSA] load fail:',e);}}try{var raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}}
+    function fyttsa_saveDataSync(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(key).set({value:value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){console.warn('[FYTTSA] save fail:',e);}}}
+    </script>
+    <script>
         function _fyttsa_applyMenuVisibility(){var p=String(localStorage.getItem('privilegio')||'1').trim();var sb=document.getElementById('sidebar');if(!sb)return;var allowed={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};var a=allowed[p]||allowed['1'];sb.querySelectorAll('.sidebar-section').forEach(function(s){var sn=(s.getAttribute('data-section')||'').trim();if(!sn){var t=s.querySelector('.section-title');if(t)sn=t.textContent.trim();}s.style.display=(a.indexOf(sn)!==-1)?'':'none';});}
         function _fyttsa_applyActiveStyle(){var a=document.querySelector('.nav-item.active');if(a){a.style.setProperty('background-color','#e8e8e8','important');a.style.setProperty('color','#000000','important');a.style.setProperty('font-weight','700','important');a.style.setProperty('border-left','4px solid #000000','important');a.style.setProperty('border-radius','8px','important');}}
         function fyttsa_applyPrivilegeMenu(){_fyttsa_applyMenuVisibility();}
@@ -194,9 +205,10 @@
         var OBRAS=['3B Mexiquense','3B La Escondida','3B San Miguel Otlica','3B Mexico Neza','3B Los Pinos','3B Industria Tultepec','3B San Buenaventura','3B Paseo de las Américas','3B Bosques de la Primavera','3B Izcalli del Valle','3B Ixmiquilpan','3B Zarzaparrillas','3B Santa Cecilia','EKT Mega Peñon','Construcción','Adecuaciones Oficina','3B La Piedra'];
         var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
 
+        async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}var cv=null;if(_fyttsaFbReady){try{var d=await _fyttsaDb.collection('datos_app').doc(keys[i]).get();if(d.exists&&d.data().value!==undefined){cv=d.data().value;}}catch(e){}}var lv=null;try{var raw=localStorage.getItem(keys[i]);lv=raw?JSON.parse(raw):null;}catch(e){}if(cv!==null&&cv!==undefined){localStorage.setItem(keys[i],JSON.stringify(cv));}else if(lv!==null&&lv!==undefined){if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(keys[i]).set({value:lv,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}}}}catch(e){console.warn('[hydrate] '+keys[i]+':',e);}}}
         var STORE='fyttsa_gastos';
         function loadGastos(){ try{return JSON.parse(localStorage.getItem(STORE)||'[]');}catch(e){return [];} }
-        function saveGastos(l){ localStorage.setItem(STORE, JSON.stringify(l)); }
+        function saveGastos(l){ fyttsa_saveDataSync(STORE, l); }
         function fmtMoney(n){return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2});}
         function fmtFecha(f){if(!f)return '';var d=new Date(f);if(isNaN(d))return f;return d.toLocaleDateString('es-MX');}
         function escapeHtml(s){if(s===null||s===undefined)return '';return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -516,7 +528,8 @@
             document.body.appendChild(a); a.click(); a.remove();
         }
 
-        document.addEventListener('DOMContentLoaded',function(){
+        document.addEventListener('DOMContentLoaded', async function(){
+            await hydrateFYTTSA(['fyttsa_gastos']);
             var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
             var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
             document.getElementById('f-obra').innerHTML='<option value="">(Todas las obras)</option>'+OBRAS.map(function(o){return '<option>'+o+'</option>';}).join('');

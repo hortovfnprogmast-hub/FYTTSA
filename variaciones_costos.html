@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Variaciones de Costos | FYTTSA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <style>
+        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --teal:#1f6e78; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-color); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:white; border-bottom:1px solid var(--border-color); z-index:50; flex-shrink:0; }
+        .header-left { display:flex; align-items:center; gap:15px; }
+        .menu-btn { background:none; border:none; cursor:pointer; color:var(--text-main); padding:5px; }
+        .header-title { margin:0; font-size:15px; font-weight:700; color:var(--primary-blue); display:none; }
+        @media (min-width:768px){ .header-title{ display:block; } }
+        .header-right { display:flex; align-items:center; gap:12px; }
+        .user-initial { width:35px; height:35px; border-radius:50%; background:var(--primary-blue); color:white; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; }
+        .main-layout { display:flex; flex:1; overflow:hidden; }
+        .sidebar { width:260px; background:white; border-right:1px solid var(--border-color); overflow-y:auto; transition:transform .3s ease; flex-shrink:0; }
+        @media (max-width:768px){ .sidebar{ position:fixed; height:calc(100vh - 60px); transform:translateX(-100%); z-index:40; } .sidebar.open{ transform:translateX(0); } .header-title{ display:none; } }
+        .sidebar-nav { padding: 15px 10px; }
+        .sidebar-section { margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom: none; }
+        .section-title { font-size: 11px; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin: 10px 15px; }
+        .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 15px; color: var(--text-main); text-decoration: none; font-size: 14px; font-weight: 500; border-radius: 8px; margin-bottom: 2px; transition: all 0.2s; }
+        .nav-item:hover { background-color: var(--bg-color); }
+        .nav-item.active { background-color: #e8e8e8 !important; color: #000000 !important; font-weight: 700 !important; border-left: 4px solid #000000 !important; border-radius: 8px !important; }
+        .nav-item.active i { color: var(--primary-blue); }
+        .content { flex:1; padding:22px; overflow-y:auto; }
+        @media (max-width:768px){ .content{ padding:14px; } }
+        .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:4px; }
+        .page-title i { width:28px; height:28px; }
+        .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:16px; }
+        .card { background:white; border-radius:18px; padding:22px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,0.04); margin-bottom:18px; }
+        .card-title { font-size:15px; font-weight:700; color:var(--text-main); margin-bottom:6px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        .card-title i { color:var(--primary-blue); width:20px; height:20px; }
+        .card-note { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+        .table-wrap { overflow-x:auto; }
+        table { width:100%; border-collapse:collapse; font-size:12.5px; }
+        th, td { padding:8px 10px; text-align:left; border-bottom:1px solid var(--border-color); }
+        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:10.5px; }
+        th.money, td.money { text-align:right; }
+        tr.total td { font-weight:800; background:#f1f5f9; border-top:2px solid var(--border-color); }
+        td.partida { font-weight:600; }
+        input.ef { text-align:right; width:120px; padding:5px 8px; border:1px solid var(--border-color); border-radius:8px; font-family:inherit; font-size:12px; font-weight:700; color:var(--primary-blue); }
+        input.ef-e4 { text-align:right; width:200px; padding:8px 12px; border:1px solid var(--border-color); border-radius:10px; font-family:inherit; font-size:14px; font-weight:800; color:var(--primary-blue); }
+        .neg { color:var(--danger); }
+        .pos { color:var(--success); }
+        .e4-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px; }
+        .e4-row label { font-size:13px; font-weight:700; color:var(--text-main); }
+        .chart-box { position:relative; height:360px; }
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:white; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1000; opacity:0; transition:opacity .25s; pointer-events:none; }
+        .toast.show{ opacity:1; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left"><button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button><h1 class="header-title">FYTTSA</h1></div>
+        <div class="header-right"><div class="user-initial" id="user-initial">U</div></div>
+    </header>
+    <script>try{lucide.createIcons()}catch(e){}</script>
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="content">
+            <div class="page-title"><i data-lucide="git-compare"></i> Variaciones de Costos</div>
+            <div class="page-subtitle">Análisis de variaciones y erogación por tipo de insumo. Captura el Proyectado; el Erogado se obtiene de los gastos registrados.</div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="calculator"></i> Importe total de las obras (E4)</div>
+                <div class="card-note">E4 es el denominador de los porcentajes: <strong>%P = Proyectado / E4</strong> y <strong>%E = Erogado / E4</strong>. También se usa en el dashboard de Ingresos y Gastos.</div>
+                <div class="e4-row">
+                    <label>Importe total de las obras:</label>
+                    <input type="text" inputmode="decimal" class="ef-e4" id="e4-input" onchange="guardarE4()">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="table"></i> Análisis de Variaciones de Costos</div>
+                <div class="card-note">Edita la columna <strong>Proyectado</strong>. Erogado = gastado (aceptado). Diferencia = Proyectado − Erogado.</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Erogado</th><th class="money">%E</th><th class="money">Diferencia</th></tr></thead>
+                        <tbody id="tbody-var"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="layers"></i> Erogación por Tipo de Insumo</div>
+                <div class="card-note">Agregado por tipo de insumo (Materiales, Mano de Obra, Contratistas, Arrendamientos, Sindicato, Indirectos).</div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Partida</th><th class="money">Proyectado</th><th class="money">%P</th><th class="money">Ejercido</th><th class="money">%E</th></tr></thead>
+                        <tbody id="tbody-ins"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title"><i data-lucide="bar-chart-3"></i> Comportamiento de Familias <span style="font-size:11px;color:var(--text-muted);font-weight:500">· Proyectado vs Erogado</span></div>
+                <div class="chart-box" id="box-familias"><canvas id="chart-familias"></canvas></div>
+            </div>
+        </main>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script>
+    // ===== FYTTSA Firestore sync (cross-device data, shared) =====
+    var FYTTSA_FB={apiKey:"AIzaSyD9Ihkh0NaP5vVbKntobmVTb53T0yDAZjU",authDomain:"fyttsa-ae508.firebaseapp.com",projectId:"fyttsa-ae508",storageBucket:"fyttsa-ae508.firebasestorage.app",messagingSenderId:"860564632264",appId:"1:860564632264:web:30edf5a8f837e284ab2bfd",measurementId:"G-7PQ1R77YJ3"};
+    var _fyttsaDb=null,_fyttsaFbReady=false;
+    function _fyttsaInitFirebase(){if(typeof firebase==='undefined')return false;if(!firebase.apps.length)firebase.initializeApp(FYTTSA_FB);if(firebase.firestore){_fyttsaDb=firebase.firestore();_fyttsaFbReady=true;return true;}return false;}
+    if(typeof firebase!=='undefined'){_fyttsaInitFirebase();}
+    window.addEventListener('load',function(){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}});
+    function fyttsa_getUserId(){return localStorage.getItem('usuario')||null;}
+    async function fyttsa_loadData(key){if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{var doc=await _fyttsaDb.collection('datos_app').doc(key).get();if(doc.exists&&doc.data().value!==undefined){return doc.data().value;}}catch(e){console.warn('[FYTTSA] load fail:',e);}}try{var raw=localStorage.getItem(key);return raw?JSON.parse(raw):null;}catch(e){return null;}}
+    function fyttsa_saveDataSync(key,value){try{localStorage.setItem(key,JSON.stringify(value));}catch(e){}if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(key).set({value:value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){console.warn('[FYTTSA] save fail:',e);}}}
+    </script>
+    <script>
+        function _fyttsa_applyMenuVisibility(){var p=String(localStorage.getItem('privilegio')||'1').trim();var sb=document.getElementById('sidebar');if(!sb)return;var allowed={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};var a=allowed[p]||allowed['1'];sb.querySelectorAll('.sidebar-section').forEach(function(s){var sn=(s.getAttribute('data-section')||'').trim();if(!sn){var t=s.querySelector('.section-title');if(t)sn=t.textContent.trim();}s.style.display=(a.indexOf(sn)!==-1)?'':'none';});}
+        function _fyttsa_applyActiveStyle(){var a=document.querySelector('.nav-item.active');if(a){a.style.setProperty('background-color','#e8e8e8','important');a.style.setProperty('color','#000000','important');a.style.setProperty('font-weight','700','important');a.style.setProperty('border-left','4px solid #000000','important');a.style.setProperty('border-radius','8px','important');}}
+        function fyttsa_applyPrivilegeMenu(){_fyttsa_applyMenuVisibility();}
+        (function(){var s=false;function st(){if(s)return;s=true;setInterval(_fyttsa_applyActiveStyle,300);}document.addEventListener('DOMContentLoaded',st);var sb=document.getElementById('sidebar');if(sb&&window.MutationObserver){new MutationObserver(function(){_fyttsa_applyMenuVisibility();st();}).observe(sb,{childList:true,subtree:true});}})();
+        function showToast(m){var t=document.getElementById('toast');if(!t)return;t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},2200);}
+        function cerrarSesion(){localStorage.clear();window.location.href='index.html';}
+
+        if(window.ChartDataLabels){ try{ Chart.register(window.ChartDataLabels); }catch(e){} }
+
+        var FAMILIAS=['EVHARRENDAMIENTO','INDINDIRECTOS','MATACABADOS','MATALBAÑILERIA','MATELECTRICO','MATHIDROSANITARIA','MOONOMINA','SINDICATO','SUBACABADOS','SUBALBAÑILERIA','SUBCANCELERIA','SUBELECTRICO','SUBESTRUCTURA','SUBHERRERIA','SUBHIDROSANITARIO'];
+        var TIPOS_INSUMO=['Materiales','Mano de Obra','Contratistas','Arrendamientos','Sindicato','Indirectos'];
+        function tipoInsumo(fam){
+            var n=(fam||'').toUpperCase();
+            if(/^SUB/.test(n)) return 'Contratistas';
+            if(/^MOO/.test(n)) return 'Mano de Obra';
+            if(/^SIN/.test(n)) return 'Sindicato';
+            if(/^EVH/.test(n)) return 'Arrendamientos';
+            if(/^IND/.test(n)) return 'Indirectos';
+            if(/^MAT/.test(n)) return 'Materiales';
+            return 'Otros';
+        }
+
+        async function hydrateFYTTSA(keys){for(var i=0;i<keys.length;i++){try{if(!_fyttsaFbReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();}var cv=null;if(_fyttsaFbReady){try{var d=await _fyttsaDb.collection('datos_app').doc(keys[i]).get();if(d.exists&&d.data().value!==undefined){cv=d.data().value;}}catch(e){}}var lv=null;try{var raw=localStorage.getItem(keys[i]);lv=raw?JSON.parse(raw):null;}catch(e){}if(cv!==null&&cv!==undefined){localStorage.setItem(keys[i],JSON.stringify(cv));}else if(lv!==null&&lv!==undefined){if(_fyttsaFbReady){try{_fyttsaDb.collection('datos_app').doc(keys[i]).set({value:lv,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});}catch(e){}}}}catch(e){console.warn('[hydrate] '+keys[i]+':',e);}}}
+        function loadGastos(){ try{return JSON.parse(localStorage.getItem('fyttsa_gastos')||'[]');}catch(e){return [];} }
+        function loadProyectados(){ try{return JSON.parse(localStorage.getItem('fyttsa_proyectados')||'{}');}catch(e){return {};} }
+        function saveProyectados(o){ fyttsa_saveDataSync('fyttsa_proyectados', o); }
+        function loadE4(){ return parseFloat(localStorage.getItem('fyttsa_importe_obras'))||0; }
+        function saveE4(v){ localStorage.setItem('fyttsa_importe_obras', String(v)); }
+        function fmtMoney(n){ return (n||0).toLocaleString('es-MX',{minimumFractionDigits:2,maximumFractionDigits:2}); }
+        function parseNum(s){ return parseFloat(String(s).replace(/[^0-9.-]/g,''))||0; }
+
+        var chartFam=null;
+        function getDatos(){
+            var gastos=loadGastos().filter(function(g){return g.estatus==='aceptado';});
+            var eroMap={}; FAMILIAS.forEach(function(f){eroMap[f]=0;});
+            gastos.forEach(function(g){ var f=g.familia||'OTROS'; if(!(f in eroMap))eroMap[f]=0; eroMap[f]+=(g.gasto||0); });
+            return { eroMap:eroMap, proyMap:loadProyectados(), e4:loadE4() };
+        }
+
+        // ===== Tabla 1: Análisis de Variaciones de Costos =====
+        function renderVar(d){
+            var e4=d.e4;
+            function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
+            var rows=FAMILIAS.slice();
+            // añadir familias extra del dato no canónicas
+            Object.keys(d.eroMap).forEach(function(f){ if(rows.indexOf(f)===-1) rows.push(f); });
+            var totProy=0, totEro=0;
+            var html=rows.map(function(f){
+                var proy=+(d.proyMap[f]||0); var ero=+(d.eroMap[f]||0);
+                totProy+=proy; totEro+=ero;
+                var dif=proy-ero;
+                return '<tr><td class="partida">'+f+'</td>'+
+                    '<td class="money"><input type="text" inputmode="decimal" class="ef" value="'+fmtMoney(proy)+'" onchange="guardarProy(\''+f+'\', this.value)"></td>'+
+                    '<td class="money">'+pct(proy)+'</td>'+
+                    '<td class="money">$'+fmtMoney(ero)+'</td>'+
+                    '<td class="money">'+pct(ero)+'</td>'+
+                    '<td class="money '+(dif<0?'neg':'pos')+'">'+(dif<0?'-':'')+'$'+fmtMoney(Math.abs(dif))+'</td></tr>';
+            }).join('');
+            var totDif=totProy-totEro;
+            html+='<tr class="total"><td class="partida">Total</td>'+
+                '<td class="money">$'+fmtMoney(totProy)+'</td>'+
+                '<td class="money">'+pct(totProy)+'</td>'+
+                '<td class="money">$'+fmtMoney(totEro)+'</td>'+
+                '<td class="money">'+pct(totEro)+'</td>'+
+                '<td class="money '+(totDif<0?'neg':'pos')+'">'+(totDif<0?'-':'')+'$'+fmtMoney(Math.abs(totDif))+'</td></tr>';
+            document.getElementById('tbody-var').innerHTML=html;
+        }
+
+        // ===== Tabla 2: Erogación por Tipo de Insumo =====
+        function renderIns(d){
+            var e4=d.e4;
+            function pct(v){ return e4>0?(v/e4*100).toFixed(2)+'%':'—'; }
+            // agregar "Otros" si existe
+            var tipos=TIPOS_INSUMO.slice();
+            var totProy=0, totEro=0;
+            var html=tipos.map(function(t){
+                var proy=0, ero=0;
+                FAMILIAS.forEach(function(f){ if(tipoInsumo(f)===t){ proy+=+(d.proyMap[f]||0); ero+=+(d.eroMap[f]||0); } });
+                totProy+=proy; totEro+=ero;
+                return '<tr><td class="partida">'+t+'</td>'+
+                    '<td class="money">$'+fmtMoney(proy)+'</td>'+
+                    '<td class="money">'+pct(proy)+'</td>'+
+                    '<td class="money">$'+fmtMoney(ero)+'</td>'+
+                    '<td class="money">'+pct(ero)+'</td></tr>';
+            }).join('');
+            html+='<tr class="total"><td class="partida">Total</td>'+
+                '<td class="money">$'+fmtMoney(totProy)+'</td>'+
+                '<td class="money">'+pct(totProy)+'</td>'+
+                '<td class="money">$'+fmtMoney(totEro)+'</td>'+
+                '<td class="money">'+pct(totEro)+'</td></tr>';
+            document.getElementById('tbody-ins').innerHTML=html;
+        }
+
+        // ===== Gráfica: Comportamiento de Familias (barras con números) =====
+        function renderChart(d){
+            var box=document.getElementById('box-familias');
+            var fams=FAMILIAS.filter(function(f){ return (d.eroMap[f]||0)>0 || (d.proyMap[f]||0)>0; });
+            Object.keys(d.eroMap).forEach(function(f){ if(fams.indexOf(f)===-1 && (d.eroMap[f]||0)>0) fams.push(f); });
+            if(!fams.length){ box.innerHTML='<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:var(--text-muted);gap:8px"><i data-lucide="inbox" style="width:38px;height:38px;opacity:.4"></i><div>Sin datos. Registra gastos o captura proyecciones.</div></div>'; lucide.createIcons(); return; }
+            box.innerHTML='<canvas id="chart-familias"></canvas>';
+            var proy=fams.map(function(f){return +(d.proyMap[f]||0).toFixed(2);});
+            var ero=fams.map(function(f){return +(d.eroMap[f]||0).toFixed(2);});
+            if(chartFam){ try{chartFam.destroy();}catch(e){} chartFam=null; }
+            chartFam=new Chart(document.getElementById('chart-familias').getContext('2d'),{
+                type:'bar',
+                data:{labels:fams, datasets:[
+                    {label:'Proyectado', data:proy, backgroundColor:'#1f6e78', borderRadius:4, maxBarThickness:46,
+                      datalabels:{display:true, anchor:'end', align:'top', rotation:-90, color:'#0f5159', font:{size:9,weight:'700'}, formatter:function(v){return v?('$'+fmtMoney(v)):'';}}},
+                    {label:'Erogado', data:ero, backgroundColor:'#f59e0b', borderRadius:4, maxBarThickness:46, datalabels:{display:false}}
+                ]},
+                options:{responsive:true, maintainAspectRatio:false,
+                    scales:{y:{ticks:{callback:function(v){return '$'+(v/1000).toFixed(0)+'K';}}, grid:{color:'#eef2f7'}}, x:{grid:{display:false}, ticks:{font:{size:10}, maxRotation:45, minRotation:30}}},
+                    plugins:{legend:{position:'bottom', labels:{boxWidth:14, font:{size:11}, padding:10}}, tooltip:{callbacks:{label:function(c){return c.dataset.label+': $'+fmtMoney(c.raw);}}}, datalabels:{display:false}}},
+            plugins:[window.ChartDataLabels] });
+        }
+
+        function guardarProy(fam, rawVal){
+            var proyMap=loadProyectados();
+            var val=parseNum(rawVal);
+            if(!val) delete proyMap[fam]; else proyMap[fam]=val;
+            saveProyectados(proyMap);
+            showToast('Proyectado de '+fam+' guardado');
+            renderTodo();
+        }
+
+        function guardarE4(){
+            var v=parseNum(document.getElementById('e4-input').value);
+            saveE4(v); showToast('Importe total de obras guardado'); renderTodo();
+        }
+
+        function renderTodo(){
+            var d=getDatos();
+            document.getElementById('e4-input').value=fmtMoney(d.e4);
+            renderVar(d);
+            renderIns(d);
+            renderChart(d);
+            lucide.createIcons();
+        }
+
+        document.addEventListener('DOMContentLoaded', async function(){
+            await hydrateFYTTSA(['fyttsa_gastos','fyttsa_proyectados']);
+            var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Usuario';
+            var ui=document.getElementById('user-initial');if(ui)ui.innerText=(name.charAt(0)||'U').toUpperCase();
+            fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){document.getElementById('sidebar').innerHTML=html;lucide.createIcons();fyttsa_applyPrivilegeMenu();var lk=document.getElementById('link-variaciones');if(lk)lk.classList.add('active');}).catch(function(e){console.error('Error menú:',e);});
+            var tg=document.getElementById('toggle-menu');if(tg)tg.addEventListener('click',function(){document.getElementById('sidebar').classList.toggle('open');});
+            renderTodo();
+        });
+    </script>
+</body>
+</html>
