@@ -8,6 +8,7 @@
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
         :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --purple:#8b5cf6; --teal:#1f6e78; }
         *{box-sizing:border-box;margin:0;padding:0}
@@ -160,6 +161,8 @@
             <div class="tabs-bar">
                 <button class="tab-btn active" data-tab="informe" onclick="switchTab('informe')"><i data-lucide="clipboard-list"></i> Informe</button>
                 <button class="tab-btn" data-tab="dashboard" onclick="switchTab('dashboard')"><i data-lucide="bar-chart-3"></i> Dashboard</button>
+                <button class="btn btn-secondary" onclick="abrirExportar('cobro')" style="margin-left:auto"><i data-lucide="file-down"></i> Exportar cobro</button>
+                <button class="btn btn-secondary" onclick="abrirExportar('gasto')"><i data-lucide="file-down"></i> Exportar gasto</button>
             </div>
 
             <div class="tab-content active" id="tab-informe">
@@ -973,6 +976,66 @@
         }
 
         function setSidebarActive(id){ document.querySelectorAll('.nav-item').forEach(function(n){n.classList.remove('active');}); var el=document.getElementById(id); if(el)el.classList.add('active'); }
+        // ===== Exportar cobros / gastos a Excel (SheetJS) =====
+        function abrirExportar(tipo){
+            var h=document.getElementById('modal-host');
+            var esCobro=tipo==='cobro';
+            var titulo=esCobro?'Exportar cobros':'Exportar gastos';
+            var hoy=new Date().toISOString().slice(0,10);
+            var primerDia=hoy.slice(0,8)+'01';
+            var obras=['Toda la empresa'].concat(OBRAS);
+            var obraDef=(OBRA_SEL&&obras.indexOf(OBRA_SEL)!==-1)?OBRA_SEL:'Toda la empresa';
+            h.innerHTML='<div class="modal-overlay" style="display:flex" onclick="if(event.target===this)cerrarModal()"><div class="modal-box" style="max-width:460px">'+
+                '<div class="modal-title"><i data-lucide="file-down" style="width:20px;height:20px"></i> '+titulo+'</div>'+
+                '<div class="form-grid">'+
+                '<div class="form-group"><label>Fecha de inicio</label><input type="date" class="form-input" id="exp-fini" value="'+primerDia+'"></div>'+
+                '<div class="form-group"><label>Fecha de término</label><input type="date" class="form-input" id="exp-ffin" value="'+hoy+'"></div>'+
+                '<div class="form-group full"><label>Obra</label><select class="form-select" id="exp-obra">'+optsSel(obras,obraDef)+'</select></div>'+
+                '</div>'+
+                '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
+                '<button class="btn" onclick="confirmarExportar(\''+tipo+'\')"><i data-lucide="file-spreadsheet"></i> Exportar Excel</button></div></div></div>';
+            lucide.createIcons();
+        }
+        function confirmarExportar(tipo){
+            if(typeof XLSX==='undefined'){ showToast('La librería de Excel no cargó. Revisa tu conexión y recarga la página.'); return; }
+            var esCobro=tipo==='cobro';
+            var fini=document.getElementById('exp-fini').value;
+            var ffin=document.getElementById('exp-ffin').value;
+            var obraSel=document.getElementById('exp-obra').value;
+            if(!fini||!ffin){ showToast('Indica la fecha de inicio y la de término'); return; }
+            if(fini>ffin){ showToast('La fecha de inicio no puede ser mayor que la de término'); return; }
+            var toda=obraSel==='Toda la empresa';
+            var rows=esCobro?loadIngresos():loadGastos();
+            if(!toda){ rows=rows.filter(function(r){return r.proyecto===obraSel;}); }
+            rows=rows.filter(function(r){ var f=String(r.fecha||'').slice(0,10); return f&&f>=fini&&f<=ffin; });
+            if(!rows.length){ showToast('No hay registros en el periodo y obra seleccionados'); return; }
+            var titulo=esCobro?'Cobros':'Gastos';
+            var total=rows.reduce(function(s,r){return s+(esCobro?(+r.importe||0):(+r.gasto||0));},0);
+            var aoa=[];
+            aoa.push([titulo+' · FYTTSA']);
+            aoa.push(['Obra', toda?'Toda la empresa':obraSel]);
+            aoa.push(['Periodo', fini+' a '+ffin]);
+            aoa.push(['Registros', rows.length]);
+            aoa.push(['Total', total]);
+            aoa.push([]);
+            if(esCobro){
+                aoa.push(['#','Obra','Fecha','Tipo','Descripción','Importe','Estatus']);
+                rows.forEach(function(r,i){ aoa.push([i+1, r.proyecto||'', r.fecha||'', r.tipo||'', r.descripcion||'', +r.importe||0, r.estatus||'aceptado']); });
+            } else {
+                aoa.push(['#','Obra','Actividad','Tipo','Partida','Familia','Descripción','Fecha','Gasto','Estatus']);
+                rows.forEach(function(r,i){ aoa.push([i+1, r.proyecto||'', r.actividad||'', r.tipo||'', r.partida||'', r.familia||'', r.descripcion||'', r.fecha||'', +r.gasto||0, r.estatus||'']); });
+            }
+            var ws=XLSX.utils.aoa_to_sheet(aoa);
+            var anchos=esCobro?[5,18,12,16,42,14,12]:[5,18,16,14,14,16,42,12,14,12];
+            ws['!cols']=anchos.map(function(w){return {wch:w};});
+            var wb=XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, esCobro?'Cobros':'Gastos');
+            var obraTag=toda?'Empresa':obraSel.replace(/[^a-zA-Z0-9]/g,'_');
+            var fname=(esCobro?'Cobros':'Gastos')+'_'+obraTag+'_'+fini+'_'+ffin+'.xlsx';
+            XLSX.writeFile(wb, fname);
+            cerrarModal();
+            showToast(titulo+': '+rows.length+' registros exportados');
+        }
         function switchTab(t){
             document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-tab')===t);});
             document.querySelectorAll('.tab-content').forEach(function(c){c.classList.toggle('active',c.id==='tab-'+t);});
