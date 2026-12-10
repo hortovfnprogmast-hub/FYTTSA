@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Control Compromisos | FYTTSA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        :root { --primary-blue:#000000; --light-blue:#e8e8e8; --bg-color:#f8fafc; --text-main:#1e293b; --text-muted:#64748b; --border-color:#e2e8f0; --success:#10b981; --warning:#f59e0b; --danger:#ef4444; --info:#3b82f6; --purple:#8b5cf6; }
+        * { box-sizing:border-box; margin:0; padding:0; }
+        body { font-family:'Inter',sans-serif; background:var(--bg-color); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+        .header { display:flex; justify-content:space-between; align-items:center; padding:10px 20px; background:#fff; border-bottom:1px solid var(--border-color); z-index:50; flex-shrink:0; }
+        .header-left { display:flex; align-items:center; gap:15px; }
+        .menu-btn { background:none; border:none; cursor:pointer; color:var(--text-main); padding:5px; }
+        .header-title { margin:0; font-size:15px; font-weight:700; color:var(--primary-blue); display:none; }
+        @media (min-width:768px){ .header-title{display:block;} }
+        .header-right { display:flex; align-items:center; gap:12px; }
+        .user-initial { width:35px; height:35px; border-radius:50%; background:var(--primary-blue); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; }
+        .main-layout { display:flex; flex:1; overflow:hidden; }
+        .sidebar { width:260px; background:#fff; border-right:1px solid var(--border-color); overflow-y:auto; transition:transform .3s; flex-shrink:0; }
+        @media (max-width:768px){ .sidebar{position:fixed;height:calc(100vh - 60px);transform:translateX(-100%);z-index:40;} .sidebar.open{transform:translateX(0);} .header-title{display:none;} }
+        .sidebar-nav { padding:15px 10px; }
+        .sidebar-section { margin-bottom:15px; padding-bottom:10px; border-bottom:1px solid var(--border-color); }
+        .sidebar-section:last-child { border-bottom:none; }
+        .section-title { font-size:11px; font-weight:800; color:var(--text-muted); text-transform:uppercase; margin:10px 15px; display:block; }
+        .nav-item { display:flex; align-items:center; gap:12px; padding:10px 15px; color:var(--text-main); text-decoration:none; font-size:14px; font-weight:500; border-radius:10px; margin-bottom:2px; transition:.2s; }
+        .nav-item:hover { background:var(--bg-color); }
+        .nav-item.active { background-color:#e8e8e8!important; color:#000!important; font-weight:700!important; border-left:4px solid #000!important; border-radius:8px!important; }
+        .content { flex:1; padding:30px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        @media (max-width:768px){ .content{padding:20px;} }
+        .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:8px; }
+        .page-title i { width:28px; height:28px; }
+        .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:20px; }
+        .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:20px; }
+        .kpi-card { background:#fff; border-radius:16px; padding:18px; border:1px solid var(--border-color); border-left:4px solid var(--primary-blue); }
+        .kpi-value { font-size:26px; font-weight:800; color:var(--text-main); }
+        .kpi-label { font-size:12px; color:var(--text-muted); font-weight:600; text-transform:uppercase; letter-spacing:.3px; margin-top:2px; }
+        .tabs-bar { display:flex; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid var(--border-color); flex-wrap:wrap; }
+        .tab-btn { background:var(--bg-color); border:1.5px solid var(--border-color); color:var(--text-muted); padding:9px 18px; font-size:13px; font-weight:700; cursor:pointer; border-radius:10px; display:inline-flex; align-items:center; gap:8px; font-family:inherit; }
+        .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
+        .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); }
+        .tab-btn i { width:16px; height:16px; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+        .card { background:#fff; border-radius:20px; padding:24px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,.04); margin-bottom:20px; }
+        .card-title { font-size:16px; font-weight:700; color:var(--text-main); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .card-note { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
+        .btn { display:inline-flex; align-items:center; gap:8px; background:var(--primary-blue); color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer; font-size:13px; font-family:inherit; }
+        .btn:hover { opacity:.9; }
+        .btn-secondary { background:#fff; color:var(--text-main); border:1px solid var(--border-color); }
+        .btn-success { background:var(--success); }
+        .btn-warning { background:var(--warning); }
+        .btn-danger { background:var(--danger); }
+        .btn-mini { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid var(--border-color); background:#fff; color:var(--text-main); font-family:inherit; }
+        .btn-mini.ok { background:#dcfce7; color:#166534; border-color:#bbf7d0; }
+        .btn-mini.no { background:#fee2e2; color:#991b1b; border-color:#fecaca; }
+        .btn-mini:hover { opacity:.85; }
+        .btn i, .btn-mini i { width:14px; height:14px; }
+        .form-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:14px; }
+        .form-grid.full-1 { grid-template-columns:1fr; }
+        @media (max-width:640px){ .form-grid{grid-template-columns:1fr;} }
+        .form-group { display:flex; flex-direction:column; gap:4px; }
+        .form-group.full { grid-column:1/-1; }
+        .form-group label { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px; }
+        .form-input,.form-select,.form-textarea { padding:8px 10px; border:1px solid var(--border-color); border-radius:8px; font-size:13px; font-family:inherit; font-weight:600; background:#fff; }
+        .form-textarea { resize:vertical; min-height:70px; font-weight:500; }
+        .check-row { display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+        .check-row label { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--text-main); text-transform:none; letter-spacing:0; cursor:pointer; }
+        table { width:100%; border-collapse:collapse; font-size:13px; }
+        .table-wrap { overflow-x:auto; }
+        th,td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border-color); vertical-align:top; }
+        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:11px; white-space:nowrap; }
+        tr:hover td { background:#fafbfc; }
+        .badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; white-space:nowrap; }
+        .badge-success { background:#dcfce7; color:#166534; }
+        .badge-warning { background:#fef3c7; color:#92400e; }
+        .badge-danger { background:#fee2e2; color:#991b1b; }
+        .badge-info { background:#e0e7ff; color:#3730a3; }
+        .badge-muted { background:#f1f5f9; color:#64748b; }
+        .empty-state { text-align:center; padding:36px 20px; color:var(--text-muted); }
+        .empty-state i { width:42px; height:42px; margin-bottom:10px; opacity:.4; }
+        .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:1000; padding:16px; }
+        .modal-box { background:#fff; border-radius:16px; padding:22px; width:100%; max-width:620px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,.25); }
+        .modal-title { font-size:16px; font-weight:800; color:var(--primary-blue); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+        .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:#fff; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1100; opacity:0; transition:opacity .25s; pointer-events:none; }
+        .toast.show { opacity:1; }
+        .ev-img { max-width:120px; max-height:120px; border-radius:8px; border:1px solid var(--border-color); display:block; margin:4px; }
+        .ev-thumbs { display:flex; flex-wrap:wrap; gap:4px; }
+        .pct-bar { width:70px; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
+        .pct-fill { height:100%; background:var(--success); }
+        .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+        .cal-cell { min-height:84px; background:var(--bg-color); border-radius:8px; padding:6px; font-size:11px; overflow:hidden; }
+        .cal-cell.muted { opacity:.4; }
+        .cal-cell.today { outline:2px solid var(--primary-blue); }
+        .cal-dow { text-align:center; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; padding:4px 0; }
+        .cal-event { background:var(--primary-blue); color:#fff; border-radius:6px; padding:2px 6px; margin-top:3px; font-size:10px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+        .cal-event.env { background:var(--warning); color:#fff; }
+        .cal-event.ok { background:var(--success); }
+        .cal-event.no { background:var(--danger); }
+        .cal-nav { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+        .cal-seg { display:flex; gap:4px; background:var(--bg-color); border-radius:8px; padding:3px; }
+        .cal-seg button { border:none; background:transparent; padding:6px 12px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; border-radius:6px; font-family:inherit; }
+        .cal-seg button.active { background:#fff; color:var(--primary-blue); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+        .cal-month-title { font-size:16px; font-weight:800; color:var(--text-main); }
+        .week-list-item,.year-month-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-color); }
+        .year-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <button class="menu-btn" id="toggle-menu"><i data-lucide="menu"></i></button>
+            <h1 class="header-title">FYTTSA</h1>
+        </div>
+        <div class="header-right">
+            <div class="user-initial" id="user-initial">A</div>
+            <img src="https://i.ibb.co/x8Bw8KR8/MARFIL-1.jpg" alt="Logo" height="35" style="border-radius:8px;">
+        </div>
+    </header>
+    <script>try{lucide.createIcons()}catch(e){}</script>
+
+    <div class="main-layout">
+        <aside class="sidebar" id="sidebar"></aside>
+        <main class="content">
+            <div class="page-title"><i data-lucide="handshake"></i> Control Compromisos</div>
+            <div class="page-subtitle">Crea compromisos asignados a hasta 4 colaboradores, revisa la evidencia que envían y válidalos (aceptar / no valida con observación y % de cumplimiento).</div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card"><div class="kpi-value" id="kpi-total">0</div><div class="kpi-label">Total compromisos</div></div>
+                <div class="kpi-card" style="border-left-color:var(--warning)"><div class="kpi-value" id="kpi-pend">0</div><div class="kpi-label">Por validar</div></div>
+                <div class="kpi-card" style="border-left-color:var(--success)"><div class="kpi-value" id="kpi-ok">0</div><div class="kpi-label">Aceptados</div></div>
+                <div class="kpi-card" style="border-left-color:var(--danger)"><div class="kpi-value" id="kpi-no">0</div><div class="kpi-label">Rechazados</div></div>
+            </div>
+
+            <div class="tabs-bar">
+                <button class="tab-btn active" data-tab="nuevo" onclick="switchTab('nuevo')"><i data-lucide="plus-circle"></i> Nuevo compromiso</button>
+                <button class="tab-btn" data-tab="aceptado" onclick="switchTab('aceptado')"><i data-lucide="check-circle-2"></i> Aceptado</button>
+                <button class="tab-btn" data-tab="rechazado" onclick="switchTab('rechazado')"><i data-lucide="x-circle"></i> Rechazado</button>
+                <button class="tab-btn" data-tab="calendario" onclick="switchTab('calendario')"><i data-lucide="calendar"></i> Calendario</button>
+            </div>
+
+            <div class="tab-content active" id="tab-nuevo">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="plus"></i> Generar nuevo compromiso</div>
+                    <div class="card-note">Asigna el mismo compromiso a hasta 4 colaboradores en paralelo. Cada uno enviará su evidencia; no cuenta como cubierto hasta que tú lo valides.</div>
+                    <div class="form-grid">
+                        <div class="form-group full"><label>Descripción del compromiso *</label><textarea class="form-textarea" id="f-desc" placeholder="Ej. Evidencia fotográfica del avance de loseta en planta baja"></textarea></div>
+                        <div class="form-group"><label>Fecha de inicio *</label><input type="date" class="form-input" id="f-ini"></div>
+                        <div class="form-group"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
+                        <div class="form-group"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
+                        <div class="form-group"><label>obra (opcional)</label><input type="text" class="form-input" id="f-obra" placeholder="Ej. 3B Industria Tultepec"></div>
+                        <div class="form-group full"><label>Asignar a colaboradores (hasta 4) *</label>
+                            <div id="f-users" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                        </div>
+                        <div class="form-group full"><label>Tipo de evidencia requerida *</label>
+                            <div class="check-row">
+                                <label><input type="checkbox" class="ev-check" value="fotos" onchange="toggleFotosN()"> Fotografías</label>
+                                <label><input type="checkbox" class="ev-check" value="archivo"> Archivo</label>
+                                <label><input type="checkbox" class="ev-check" value="pdf"> PDF</label>
+                                <label><input type="checkbox" class="ev-check" value="captura"> Captura de pantalla</label>
+                            </div>
+                        </div>
+                        <div class="form-group" id="f-fotos-n-wrap" style="display:none"><label>¿Cuántas fotografías requiere?</label><input type="number" class="form-input" id="f-fotos-n" min="1" value="1"></div>
+                    </div>
+                    <div class="modal-actions"><button class="btn" onclick="guardarCompromiso()"><i data-lucide="save"></i> Crear compromiso</button></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i data-lucide="clipboard-list"></i> Compromisos y entregas</div>
+                    <div class="card-note">Cada fila es un compromiso asignado a un colaborador. Cuando envíen evidencia aparecerá con estatus <b>Enviado</b>; pulsa <b>Validar</b> para aceptar o rechazar.</div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Evidencia</th><th>Enviado</th><th>Estatus</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-todos"></tbody></table></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-aceptado">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="check-circle-2"></i> Compromisos aceptados</div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Validado</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-aceptado"></tbody></table></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-rechazado">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="x-circle"></i> Compromisos rechazados</div>
+                    <div class="card-note">Observación del administrador sobre por qué no se validó.</div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Observación</th><th>Acción</th></tr></thead><tbody id="tbody-rechazado"></tbody></table></div>
+                </div>
+            </div>
+
+            <div class="tab-content" id="tab-calendario">
+                <div class="card">
+                    <div class="cal-nav">
+                        <div class="cal-seg">
+                            <button id="seg-mes" class="active" onclick="calSetView('mes')">Mes</button>
+                            <button id="seg-semana" onclick="calSetView('semana')">Semana</button>
+                            <button id="seg-anio" onclick="calSetView('anio')">Año</button>
+                        </div>
+                        <button class="btn-mini" onclick="calPrev()"><i data-lucide="chevron-left"></i></button>
+                        <span class="cal-month-title" id="cal-title"></span>
+                        <button class="btn-mini" onclick="calNext()"><i data-lucide="chevron-right"></i></button>
+                        <button class="btn-mini" onclick="calHoy()" style="margin-left:auto"><i data-lucide="calendar-check"></i> Hoy</button>
+                    </div>
+                    <div id="cal-body"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="toast" id="toast"></div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+
+    <script>
+    // ============ Bloque de sync FYTTSA (Firestore compartido) ============
+    const FYTTSA_FIREBASE_CONFIG = { apiKey:"AIzaSyD9Ihkh0NaP5vVbKntobmVTb53T0yDAZjU", authDomain:"fyttsa-ae508.firebaseapp.com", projectId:"fyttsa-ae508", storageBucket:"fyttsa-ae508.firebasestorage.app", messagingSenderId:"860564632264", appId:"1:860564632264:web:30edf5a8f837e284ab2bfd", measurementId:"G-7PQ1R77YJ3" };
+    let _fyttsaDb=null, _fyttsaFirebaseReady=false;
+    function _fyttsaInitFirebase(){ if(typeof firebase==='undefined')return false; if(!firebase.apps.length)firebase.initializeApp(FYTTSA_FIREBASE_CONFIG); if(firebase.firestore){_fyttsaDb=firebase.firestore();_fyttsaFirebaseReady=true;return true;} return false; }
+    if(typeof firebase!=='undefined'){_fyttsaInitFirebase();}
+    window.addEventListener('load',function(){ if(!_fyttsaFirebaseReady&&typeof firebase!=='undefined'){_fyttsaInitFirebase();} });
+    function fyttsa_getUserId(){ return localStorage.getItem('usuario')||null; }
+
+    // ============ Visibilidad de menú por privilegio + estilo activo ============
+    function _fyttsa_applyMenuVisibility(){
+        var privilegio=String(localStorage.getItem('privilegio')||'1').trim();
+        var sb=document.getElementById('sidebar'); if(!sb)return;
+        var allowedByRole={'1':['Trabajador','Proveedor','Obra','Control','Almacén'],'2':['Trabajador'],'3':['Proveedor']};
+        var allowed=allowedByRole[privilegio]||allowedByRole['1'];
+        sb.querySelectorAll('.sidebar-section').forEach(function(sec){
+            var sn=(sec.getAttribute('data-section')||'').trim(); if(!sn){var t=sec.querySelector('.section-title'); if(t)sn=t.textContent.trim();}
+            sec.style.display=(allowed.indexOf(sn)!==-1)?'':'none';
+        });
+    }
+    function _fyttsa_applyActiveStyle(){
+        var a=document.querySelector('.nav-item.active'); if(a){
+            a.style.setProperty('background-color','#e8e8e8','important'); a.style.setProperty('color','#000000','important');
+            a.style.setProperty('font-weight','700','important'); a.style.setProperty('border-left','4px solid #000000','important');
+            a.style.setProperty('border-radius','8px','important'); a.style.setProperty('padding','10px 15px','important');
+        }
+    }
+    function fyttsa_applyPrivilegeMenu(){ _fyttsa_applyMenuVisibility(); _fyttsa_applyActiveStyle(); }
+    (function(){
+        var started=false;
+        function st(){ if(started)return; started=true; setInterval(_fyttsa_applyActiveStyle,300); }
+        document.addEventListener('DOMContentLoaded',st);
+        var sb=document.getElementById('sidebar');
+        if(sb&&window.MutationObserver){ new MutationObserver(function(){_fyttsa_applyMenuVisibility();st();}).observe(sb,{childList:true,subtree:true}); }
+    })();
+
+    // ============ Estado ============
+    var STORE='fyttsa_compromisos';
+    var USUARIOS=[];          // [{id,nombre}]
+    var COMPROMISOS=[];       // array de compromisos
+    var TAB='nuevo';
+    var CAL_VIEW='mes', CAL_REF=new Date();
+
+    // ============ Carga de usuarios (colección 'usuarios' del login Google Sheets) ============
+    async function loadUsers(){
+        USUARIOS=[];
+        if(_fyttsaFirebaseReady||_fyttsaInitFirebase()){
+            try{
+                var snap=await _fyttsaDb.collection('usuarios').get();
+                snap.forEach(function(d){ var data=d.data(); USUARIOS.push({id:d.id, nombre:data.nombre||d.id}); });
+            }catch(e){ console.warn('loadUsers',e); }
+        }
+        USUARIOS.sort(function(a,b){ return (a.nombre||'').localeCompare(b.nombre||''); });
+        renderUserSelects();
+    }
+
+    // ============ Carga / guardado de compromisos (colección compartida 'compromisos') ============
+    async function loadCompromisos(){
+        var arr=[];
+        if(_fyttsaFirebaseReady||_fyttsaInitFirebase()){
+            try{
+                var snap=await _fyttsaDb.collection('compromisos').get();
+                snap.forEach(function(d){ var x=d.data(); x.id=d.id; arr.push(x); });
+            }catch(e){ console.warn('loadCompromisos',e); }
+        }
+        var cache=[]; try{ cache=JSON.parse(localStorage.getItem(STORE)||'[]'); }catch(e){}
+        var byId={}; cache.forEach(function(c){ byId[c.id]=c; }); arr.forEach(function(c){ var ex=byId[c.id]; if(!ex||(c.actualizadoEn||'')>=(ex.actualizadoEn||'')) byId[c.id]=c; });
+        COMPROMISOS=Object.keys(byId).map(function(k){return byId[k];});
+        try{ localStorage.setItem(STORE, JSON.stringify(COMPROMISOS)); }catch(e){}
+        renderAll();
+    }
+    function saveCompromiso(c){
+        if(!c.id) c.id='c'+Date.now()+Math.random().toString(36).slice(2,7);
+        c.actualizadoEn=new Date().toISOString();
+        if(_fyttsaFirebaseReady||_fyttsaInitFirebase()){ try{ _fyttsaDb.collection('compromisos').doc(c.id).set(c); }catch(e){ console.warn(e); } }
+        var idx=COMPROMISOS.findIndex(function(x){return x.id===c.id;});
+        if(idx>=0) COMPROMISOS[idx]=c; else COMPROMISOS.push(c);
+        try{ localStorage.setItem(STORE, JSON.stringify(COMPROMISOS)); }catch(e){}
+        renderAll();
+    }
+    function deleteCompromiso(id){
+        if(_fyttsaFirebaseReady||_fyttsaInitFirebase()){ try{ _fyttsaDb.collection('compromisos').doc(id).delete(); }catch(e){} }
+        COMPROMISOS=COMPROMISOS.filter(function(x){return x.id!==id;});
+        try{ localStorage.setItem(STORE, JSON.stringify(COMPROMISOS)); }catch(e){}
+        renderAll();
+    }
+
+    // ============ Helpers ============
+    function showToast(m){ var t=document.getElementById('toast'); if(!t)return; t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2400); }
+    function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
+    function fmtFecha(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX'); }
+    function fmtFechaHora(f){ if(!f)return ''; var d=new Date(f); if(isNaN(d))return f; return d.toLocaleDateString('es-MX')+' '+d.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'}); }
+    function nombreUsuario(id){ var u=USUARIOS.find(function(x){return x.id===id;}); return u?u.nombre:id; }
+    function evLabel(c){ var parts=[]; (c.evidenciaTipos||[]).forEach(function(t){ if(t==='fotos') parts.push('Fotos'+(c.fotosRequeridas?(' ×'+c.fotosRequeridas):'')); else if(t==='archivo') parts.push('Archivo'); else if(t==='pdf') parts.push('PDF'); else if(t==='captura') parts.push('Captura'); }); return parts.length?parts.join(', '):'—'; }
+    function entregaDe(c, uid){ c.entregas=c.entregas||{}; return c.entregas[uid]||null; }
+    function estatusEntrega(c, uid){ var e=entregaDe(c,uid); if(!e) return 'pendiente'; if(e.estatus) return e.estatus; if(e.enviadoEn) return 'enviado'; return 'pendiente'; }
+    function flatten(){ var rows=[]; COMPROMISOS.forEach(function(c){ (c.usuarios||[]).forEach(function(u){ rows.push({c:c, uid:u}); }); }); return rows; }
+
+    // ============ Render user selects (hasta 4) ============
+    function renderUserSelects(){
+        var wrap=document.getElementById('f-users'); if(!wrap)return;
+        var opts='<option value="">— Sin asignar —</option>'+USUARIOS.map(function(u){return '<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.nombre)+'</option>';}).join('');
+        var html='';
+        for(var i=0;i<4;i++){ html+='<select class="form-select" data-user="'+i+'">'+opts+'</select>'; }
+        wrap.innerHTML=html;
+    }
+    function toggleFotosN(){ var cb=document.querySelector('.ev-check[value="fotos"]'); document.getElementById('f-fotos-n-wrap').style.display=cb.checked?'':'none'; }
+
+    // ============ KPIs ============
+    function renderKPIs(){
+        var rows=flatten();
+        var pend=0,ok=0,no=0;
+        rows.forEach(function(r){ var s=estatusEntrega(r.c,r.uid); if(s==='pendiente'||s==='enviado')pend++; else if(s==='aceptado')ok++; else if(s==='rechazado')no++; });
+        document.getElementById('kpi-total').textContent=COMPROMISOS.length;
+        document.getElementById('kpi-pend').textContent=pend;
+        document.getElementById('kpi-ok').textContent=ok;
+        document.getElementById('kpi-no').textContent=no;
+    }
+
+    // ============ Tablas ============
+    function badge(s){ return s==='aceptado'?'<span class="badge badge-success">Aceptado</span>':s==='rechazado'?'<span class="badge badge-danger">Rechazado</span>':s==='enviado'?'<span class="badge badge-warning">Enviado</span>':'<span class="badge badge-muted">Pendiente</span>'; }
+    function pctHtml(c,uid){ var e=entregaDe(c,uid); if(!e||e.estatus!=='aceptado'||e.pctCumplimiento==null) return '—'; var p=+e.pctCumplimiento; return '<span class="pct-bar"><span class="pct-fill" style="width:'+p+'%"></span></span>'+p+'%'; }
+    function evThumbs(e){ if(!e||!e.archivos||!e.archivos.length)return '<span style="color:var(--text-muted)">—</span>'; return '<div class="ev-thumbs">'+e.archivos.map(function(a){ if(a.mime&&a.mime.indexOf('image')===0){ return '<img class="ev-img" src="'+a.dataUrl+'" title="'+escapeHtml(a.nombre)+'">'; } return '<a href="'+(a.dataUrl||'#')+'" download="'+escapeHtml(a.nombre)+'" class="btn-mini"><i data-lucide="file"></i> '+escapeHtml(a.nombre)+'</a>'; }).join('')+'</div>'; }
+
+    function renderTodos(){
+        var tb=document.getElementById('tbody-todos');
+        var rows=flatten().sort(function(a,b){ return (b.c.creadoEn||'').localeCompare(a.c.creadoEn||''); });
+        if(!rows.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos creados aún.</div></div></td></tr>'; lucide.createIcons(); return; }
+        tb.innerHTML=rows.map(function(r){
+            var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
+            var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
+            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
+        }).join('');
+        lucide.createIcons();
+    }
+    function renderFiltro(estatus){
+        var tb=document.getElementById('tbody-'+estatus);
+        var rows=flatten().filter(function(r){ return estatusEntrega(r.c,r.uid)===estatus; }).sort(function(a,b){ var ae=(a.c.entregas||{})[a.uid]||{},be=(b.c.entregas||{})[b.uid]||{}; return (be.validadoEn||be.enviadoEn||'').localeCompare(ae.validadoEn||ae.enviadoEn||''); });
+        if(!rows.length){ tb.innerHTML='<tr><td colspan="'+(estatus==='aceptado'?7:6)+'"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos en este estatus.</div></div></td></tr>'; lucide.createIcons(); return; }
+        tb.innerHTML=rows.map(function(r){
+            var c=r.c, uid=r.uid, e=entregaDe(c,uid);
+            if(estatus==='aceptado'){
+                return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+(e&&e.validadoEn?fmtFechaHora(e.validadoEn):'—')+'</td><td>'+pctHtml(c,uid)+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button></td></tr>';
+            }
+            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:320px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Revisar</button></td></tr>';
+        }).join('');
+        lucide.createIcons();
+    }
+
+    function renderAll(){ renderKPIs(); renderTodos(); renderFiltro('aceptado'); renderFiltro('rechazado'); if(TAB==='calendario') renderCalendario(); }
+
+    // ============ Crear compromiso ============
+    function guardarCompromiso(){
+        var desc=document.getElementById('f-desc').value.trim();
+        var ini=document.getElementById('f-ini').value;
+        var fin=document.getElementById('f-fin').value;
+        var hora=document.getElementById('f-hora').value;
+        var obra=document.getElementById('f-obra').value.trim();
+        if(!desc||!ini||!fin||!hora){ showToast('Completa descripción, fechas y hora límite'); return; }
+        if(fin<ini){ showToast('La fecha de término no puede ser anterior a la de inicio'); return; }
+        var users=[]; document.querySelectorAll('#f-users select').forEach(function(s){ if(s.value) users.push(s.value); });
+        users=users.filter(function(v,i,a){ return a.indexOf(v)===i; }); // únicos
+        if(!users.length){ showToast('Asigna al menos a un colaborador'); return; }
+        if(users.length>4){ showToast('Máximo 4 colaboradores por compromiso'); return; }
+        var tipos=[]; document.querySelectorAll('.ev-check:checked').forEach(function(c){ tipos.push(c.value); });
+        if(!tipos.length){ showToast('Selecciona al menos un tipo de evidencia'); return; }
+        var c={ id:'', descripcion:desc, obra:obra, fechaInicio:ini, fechaTermino:fin, horaTermino:hora, usuarios:users, evidenciaTipos:tipos, fotosRequeridas:(tipos.indexOf('fotos')!==-1)?(+document.getElementById('f-fotos-n').value||1):0, creadoPor:fyttsa_getUserId(), creadoEn:new Date().toISOString(), entregas:{} };
+        saveCompromiso(c);
+        showToast('Compromiso creado y asignado a '+users.length+' colaborador(es)');
+        // limpiar form
+        document.getElementById('f-desc').value=''; document.getElementById('f-obra').value='';
+        document.querySelectorAll('#f-users select').forEach(function(s){ s.value=''; });
+        document.querySelectorAll('.ev-check:checked').forEach(function(cb){ cb.checked=false; });
+        toggleFotosN();
+        lucide.createIcons();
+    }
+
+    // ============ Modal validar ============
+    function abrirValidar(cid, uid){
+        var c=COMPROMISOS.find(function(x){return x.id===cid;}); if(!c)return;
+        var e=entregaDe(c,uid)||{}; var s=estatusEntrega(c,uid);
+        var ov=document.getElementById('modal-overlay');
+        ov.innerHTML='<div class="modal-box" style="max-width:680px">'+
+            '<div class="modal-title"><i data-lucide="shield-check" style="width:20px;height:20px"></i> Validar compromiso</div>'+
+            '<div class="form-grid full-1" style="grid-template-columns:1fr">'+
+              '<div class="form-group"><label>Compromiso</label><div style="font-weight:700;font-size:14px;padding:8px 0">'+escapeHtml(c.descripcion)+(c.obra?' · '+escapeHtml(c.obra):'')+'</div></div>'+
+              '<div class="form-group"><label>Colaborador / Vence</label><div style="font-size:13px;padding:4px 0">'+escapeHtml(nombreUsuario(uid))+' — vence '+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</div></div>'+
+              '<div class="form-group"><label>Evidencia requerida</label><div style="font-size:12px;color:var(--text-muted)">'+escapeHtml(evLabel(c))+'</div></div>'+
+              '<div class="form-group"><label>Evidencia enviada</label><div style="padding:4px 0">'+(e.archivos&&e.archivos.length?evThumbs(e):'<span style="color:var(--text-muted)">Aún no se ha enviado evidencia.</span>')+'</div></div>'+
+              '<div class="form-group"><label>Enviado el</label><div style="font-size:13px">'+(e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</div></div>'+
+              '<div class="form-group"><label>% de cumplimiento (0–100)</label><input type="number" class="form-input" id="v-pct" min="0" max="100" value="'+(e.pctCumplimiento!=null?e.pctCumplimiento:100)+'"></div>'+
+              '<div class="form-group full"><label>Observación (obligatoria si rechazas)</label><textarea class="form-textarea" id="v-obs" placeholder="Ej. La foto no demuestra lo solicitado; se requiere toma desde el frente.">'+escapeHtml(e.observacion||'')+'</textarea></div>'+
+            '</div>'+
+            '<div class="modal-actions">'+
+              '<button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cerrar</button>'+
+              (s==='enviado'||s==='aceptado'||s==='rechazado'?'<button class="btn btn-danger" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'rechazado\')"><i data-lucide="x-circle"></i> No valida</button>':'')+
+              '<button class="btn btn-success" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'aceptado\')"><i data-lucide="check"></i> Aceptar y validar</button>'+
+            '</div></div>';
+        ov.style.display='flex';
+        lucide.createIcons();
+    }
+    function validar(cid, uid, accion){
+        var c=COMPROMISOS.find(function(x){return x.id===cid;}); if(!c)return;
+        c.entregas=c.entregas||{};
+        var e=c.entregas[uid]||{};
+        var pct=+document.getElementById('v-pct').value||0;
+        var obs=document.getElementById('v-obs').value.trim();
+        if(accion==='rechazado'&&!obs){ showToast('Indica la observación de por qué no se valida'); return; }
+        if(pct<0)pct=0; if(pct>100)pct=100;
+        e.estatus=accion; e.pctCumplimiento=(accion==='aceptado')?pct:0; e.observacion=(accion==='rechazado')?obs:''; e.validadoEn=new Date().toISOString(); e.validadoPor=fyttsa_getUserId();
+        c.entregas[uid]=e;
+        saveCompromiso(c);
+        cerrarModal();
+        showToast(accion==='aceptado'?'Compromiso validado y aceptado':'Compromiso no validado (rechazado)');
+    }
+    function cerrarModal(){ var ov=document.getElementById('modal-overlay'); ov.innerHTML=''; ov.style.display='none'; }
+
+    // ============ Tabs ============
+    function switchTab(t){
+        TAB=t;
+        document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab')===t); });
+        document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.toggle('active', c.id==='tab-'+t); });
+        if(t==='calendario') renderCalendario();
+    }
+
+    // ============ Calendario (Google-Calendar-like: mes / semana / año) ============
+    function calSetView(v){ CAL_VIEW=v; document.querySelectorAll('.cal-seg button').forEach(function(b){ b.classList.remove('active'); }); document.getElementById('seg-'+(v==='anio'?'anio':v)).classList.add('active'); renderCalendario(); }
+    function calPrev(){ if(CAL_VIEW==='mes') CAL_REF.setMonth(CAL_REF.getMonth()-1); else if(CAL_VIEW==='anio') CAL_REF.setFullYear(CAL_REF.getFullYear()-1); else CAL_REF.setDate(CAL_REF.getDate()-7); renderCalendario(); }
+    function calNext(){ if(CAL_VIEW==='mes') CAL_REF.setMonth(CAL_REF.getMonth()+1); else if(CAL_VIEW==='anio') CAL_REF.setFullYear(CAL_REF.getFullYear()+1); else CAL_REF.setDate(CAL_REF.getDate()+7); renderCalendario(); }
+    function calHoy(){ CAL_REF=new Date(); renderCalendario(); }
+    function evsForDate(y,m,d){ var ds=new Date(y,m,d).toISOString().slice(0,10); return flatten().filter(function(r){ return r.c.fechaTermino===ds; }); }
+    function renderCalendario(){
+        var body=document.getElementById('cal-body'); var title=document.getElementById('cal-title');
+        var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        if(CAL_VIEW==='mes'){
+            var y=CAL_REF.getFullYear(), m=CAL_REF.getMonth();
+            title.textContent=meses[m]+' '+y;
+            var first=new Date(y,m,1); var startDow=(first.getDay()+6)%7; // lunes=0
+            var daysInMonth=new Date(y,m+1,0).getDate();
+            var today=new Date(); var isThisMonth=(today.getFullYear()===y&&today.getMonth()===m);
+            var dows=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+            var html='<div class="cal-grid">'+dows.map(function(d){return '<div class="cal-dow">'+d+'</div>';}).join('');
+            for(var i=0;i<startDow;i++){ html+='<div class="cal-cell muted"></div>'; }
+            for(var dd=1; dd<=daysInMonth; dd++){
+                var evs=evsForDate(y,m,dd);
+                var cls='cal-cell'+(isThisMonth&&today.getDate()===dd?' today':'');
+                html+='<div class="'+cls+'"><b>'+dd+'</b>'+evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); var c=s==='aceptado'?'ok':s==='rechazado'?'no':s==='enviado'?'env':''; return '<div class="cal-event '+c+'" onclick="abrirValidar(\''+r.c.id+'\',\''+escapeHtml(r.uid)+'\')" title="'+escapeHtml(r.c.descripcion)+' — '+escapeHtml(nombreUsuario(r.uid))+'">'+escapeHtml(nombreUsuario(r.uid).split(' ')[0])+'</div>'; }).join('')+'</div>';
+            }
+            html+='</div>';
+            body.innerHTML=html;
+        } else if(CAL_VIEW==='semana'){
+            // lunes de esta semana
+            var ref=new Date(CAL_REF); var dow=(ref.getDay()+6)%7; var monday=new Date(ref); monday.setDate(ref.getDate()-dow);
+            var start=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
+            var endd=new Date(monday); endd.setDate(monday.getDate()+6);
+            var end=endd.getFullYear()+'-'+String(endd.getMonth()+1).padStart(2,'0')+'-'+String(endd.getDate()).padStart(2,'0');
+            title.textContent='Semana del '+fmtFecha(start)+' al '+fmtFecha(end);
+            var dows=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+            var html=dows.map(function(dn,di){ var dt=new Date(monday); dt.setDate(monday.getDate()+di); var evs=evsForDate(dt.getFullYear(),dt.getMonth(),dt.getDate()); return '<div class="week-list-item" style="flex-direction:column;align-items:stretch;gap:6px"><div style="font-weight:800;color:var(--primary-blue)">'+dn+' '+dt.getDate()+'</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px">'+badge(s)+' '+escapeHtml(r.c.descripcion)+' — <b>'+escapeHtml(nombreUsuario(r.uid))+'</b> ('+escapeHtml(r.c.horaTermino||'')+')</div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>'; }).join('');
+            body.innerHTML=html;
+        } else { // año
+            var y=CAL_REF.getFullYear(); title.textContent='Resumen '+y;
+            var html='<div class="year-grid">';
+            for(var mm=0; mm<12; mm++){
+                var evs=[]; flatten().forEach(function(r){ if(r.c.fechaTermino && r.c.fechaTermino.slice(0,7)===y+'-'+String(mm+1).padStart(2,'0')) evs.push(r); });
+                html+='<div class="card" style="margin:0;padding:14px"><div style="font-weight:800;color:var(--primary-blue);margin-bottom:8px">'+meses[mm]+'</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px;margin-bottom:4px">'+badge(s)+' '+escapeHtml(r.c.descripcion.slice(0,28))+' <span style="color:var(--text-muted)">('+fmtFecha(r.c.fechaTermino)+')</span></div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>';
+            }
+            html+='</div>';
+            body.innerHTML=html;
+        }
+        lucide.createIcons();
+    }
+
+    // ============ Init ============
+    document.addEventListener('DOMContentLoaded', function(){
+        var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||'Admin';
+        var ui=document.getElementById('user-initial'); if(ui) ui.innerText=(name.charAt(0)||'A').toUpperCase();
+        fetch('menu.html?v='+Date.now()).then(function(r){return r.text();}).then(function(html){
+            document.getElementById('sidebar').innerHTML=html; lucide.createIcons();
+            fyttsa_applyPrivilegeMenu();
+            var link=document.getElementById('link-control-compromisos'); if(link) link.classList.add('active');
+        }).catch(function(e){ console.error(e); });
+        var t=document.getElementById('toggle-menu'); if(t) t.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
+        // defaults
+        var hoy=new Date().toISOString().slice(0,10);
+        document.getElementById('f-ini').value=hoy;
+        var fin=new Date(); fin.setDate(fin.getDate()+3); document.getElementById('f-fin').value=fin.toISOString().slice(0,10);
+        loadUsers().then(function(){ return loadCompromisos(); });
+        // refrescar cada 30s para ver nuevos envíos de los colaboradores
+        setInterval(function(){ loadCompromisos(); }, 30000);
+    });
+    </script>
+</body>
+</html>
