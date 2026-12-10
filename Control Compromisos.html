@@ -106,6 +106,18 @@
         .cal-month-title { font-size:16px; font-weight:800; color:var(--text-main); }
         .week-list-item,.year-month-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-color); }
         .year-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+        .filter-bar { display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px; }
+        .filter-bar .form-group { display:flex; flex-direction:column; gap:4px; min-width:150px; }
+        .filter-bar label { font-size:11px; font-weight:600; color:var(--text-muted); text-transform:uppercase; letter-spacing:.3px; }
+        .pct-slider-wrap { display:flex; align-items:center; gap:14px; }
+        .pct-slider { -webkit-appearance:none; appearance:none; width:100%; height:8px; border-radius:5px; background:linear-gradient(to right,var(--success) var(--pct,100%),#e2e8f0 var(--pct,100%)); outline:none; }
+        .pct-slider::-webkit-slider-thumb { -webkit-appearance:none; appearance:none; width:22px; height:22px; border-radius:50%; background:var(--primary-blue); cursor:pointer; border:3px solid #fff; box-shadow:0 1px 4px rgba(0,0,0,.3); }
+        .pct-slider::-moz-range-thumb { width:22px; height:22px; border-radius:50%; background:var(--primary-blue); cursor:pointer; border:3px solid #fff; }
+        .pct-slider-val { font-size:22px; font-weight:800; color:var(--success); min-width:64px; text-align:right; }
+        .cal-cell { cursor:pointer; }
+        .cal-cell:hover { background:#eef2f7; }
+        .cal-month-card { cursor:pointer; transition:.15s; }
+        .cal-month-card:hover { box-shadow:0 4px 14px rgba(0,0,0,.1); transform:translateY(-1px); }
     </style>
 </head>
 <body>
@@ -136,6 +148,7 @@
 
             <div class="tabs-bar">
                 <button class="tab-btn active" data-tab="nuevo" onclick="switchTab('nuevo')"><i data-lucide="plus-circle"></i> Nuevo compromiso</button>
+                <button class="tab-btn" data-tab="entregas" onclick="switchTab('entregas')"><i data-lucide="clipboard-list"></i> Compromisos y entregas</button>
                 <button class="tab-btn" data-tab="aceptado" onclick="switchTab('aceptado')"><i data-lucide="check-circle-2"></i> Aceptado</button>
                 <button class="tab-btn" data-tab="rechazado" onclick="switchTab('rechazado')"><i data-lucide="x-circle"></i> Rechazado</button>
                 <button class="tab-btn" data-tab="calendario" onclick="switchTab('calendario')"><i data-lucide="calendar"></i> Calendario</button>
@@ -150,7 +163,7 @@
                         <div class="form-group"><label>Fecha de inicio *</label><input type="date" class="form-input" id="f-ini"></div>
                         <div class="form-group"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
                         <div class="form-group"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
-                        <div class="form-group"><label>obra (opcional)</label><input type="text" class="form-input" id="f-obra" placeholder="Ej. 3B Industria Tultepec"></div>
+                        <div class="form-group"><label>Obra (opcional)</label><input type="text" class="form-input" id="f-obra" list="dl-obras" placeholder="Escribe o elige una obra"></div>
                         <div class="form-group full"><label>Asignar a colaboradores (hasta 4) *</label>
                             <div id="f-users" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
                         </div>
@@ -166,10 +179,18 @@
                     </div>
                     <div class="modal-actions"><button class="btn" onclick="guardarCompromiso()"><i data-lucide="save"></i> Crear compromiso</button></div>
                 </div>
+            </div>
 
+            <div class="tab-content" id="tab-entregas">
                 <div class="card">
                     <div class="card-title"><i data-lucide="clipboard-list"></i> Compromisos y entregas</div>
-                    <div class="card-note">Cada fila es un compromiso asignado a un colaborador. Cuando envíen evidencia aparecerá con estatus <b>Enviado</b>; pulsa <b>Validar</b> para aceptar o rechazar.</div>
+                    <div class="card-note">Cada fila es un compromiso asignado a un colaborador. Filtra por estatus, obra o colaborador para ubicarlo rápido. Cuando envíen evidencia aparecerá con estatus <b>Enviado</b>; pulsa <b>Validar</b> para aceptar o rechazar.</div>
+                    <div class="filter-bar">
+                        <div class="form-group"><label>Estatus</label><select class="form-select" id="fil-est" onchange="renderTodos()"><option value="">Todos</option><option value="pendiente">Pendiente</option><option value="enviado">Enviado</option><option value="aceptado">Aceptado</option><option value="rechazado">Rechazado</option></select></div>
+                        <div class="form-group" style="min-width:210px"><label>Obra</label><input type="text" class="form-input" id="fil-obra" list="dl-obras" placeholder="Todas (escribe o elige)" oninput="renderTodos()"></div>
+                        <div class="form-group"><label>Colaborador</label><select class="form-select" id="fil-user" onchange="renderTodos()"><option value="">Todos</option></select></div>
+                        <button class="btn btn-secondary" onclick="limpiarFiltros()" style="height:38px"><i data-lucide="x"></i> Limpiar</button>
+                    </div>
                     <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Evidencia</th><th>Enviado</th><th>Estatus</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-todos"></tbody></table></div>
                 </div>
             </div>
@@ -208,6 +229,7 @@
         </main>
     </div>
 
+    <datalist id="dl-obras"></datalist>
     <div class="modal-overlay" id="modal-overlay"></div>
     <div class="toast" id="toast"></div>
 
@@ -338,10 +360,38 @@
     function pctHtml(c,uid){ var e=entregaDe(c,uid); if(!e||e.estatus!=='aceptado'||e.pctCumplimiento==null) return '—'; var p=+e.pctCumplimiento; return '<span class="pct-bar"><span class="pct-fill" style="width:'+p+'%"></span></span>'+p+'%'; }
     function evThumbs(e){ if(!e||!e.archivos||!e.archivos.length)return '<span style="color:var(--text-muted)">—</span>'; return '<div class="ev-thumbs">'+e.archivos.map(function(a){ if(a.mime&&a.mime.indexOf('image')===0){ return '<img class="ev-img" src="'+a.dataUrl+'" title="'+escapeHtml(a.nombre)+'">'; } return '<a href="'+(a.dataUrl||'#')+'" download="'+escapeHtml(a.nombre)+'" class="btn-mini"><i data-lucide="file"></i> '+escapeHtml(a.nombre)+'</a>'; }).join('')+'</div>'; }
 
+    function rowsFiltrados(){
+        var est=(document.getElementById('fil-est')||{}).value||'';
+        var obra=((document.getElementById('fil-obra')||{}).value||'').toLowerCase().trim();
+        var usr=(document.getElementById('fil-user')||{}).value||'';
+        return flatten().filter(function(r){
+            if(est && estatusEntrega(r.c,r.uid)!==est) return false;
+            if(usr && r.uid!==usr) return false;
+            if(obra){ if(((r.c.obra||'').toLowerCase()).indexOf(obra)===-1) return false; }
+            return true;
+        }).sort(function(a,b){ return (b.c.creadoEn||'').localeCompare(a.c.creadoEn||''); });
+    }
+    function populateFilterOptions(){
+        var sel=document.getElementById('fil-user');
+        if(sel){
+            var cur=sel.value; var uids={};
+            flatten().forEach(function(r){ uids[r.uid]=1; });
+            sel.innerHTML='<option value="">Todos</option>'+Object.keys(uids).map(function(u){ return '<option value="'+escapeHtml(u)+'">'+escapeHtml(nombreUsuario(u))+'</option>'; }).join('');
+            sel.value=cur;
+        }
+        var dl=document.getElementById('dl-obras');
+        if(dl){
+            var obras={};
+            COMPROMISOS.forEach(function(c){ if(c.obra) obras[c.obra]=1; });
+            try{ var imp=JSON.parse(localStorage.getItem('fyttsa_importes_obras')||'{}'); Object.keys(imp).forEach(function(o){ obras[o]=1; }); }catch(e){}
+            dl.innerHTML=Object.keys(obras).sort().map(function(o){ return '<option value="'+escapeHtml(o)+'">'; }).join('');
+        }
+    }
+    function limpiarFiltros(){ var e=document.getElementById('fil-est'); if(e)e.value=''; var o=document.getElementById('fil-obra'); if(o)o.value=''; var u=document.getElementById('fil-user'); if(u)u.value=''; renderTodos(); }
     function renderTodos(){
         var tb=document.getElementById('tbody-todos');
-        var rows=flatten().sort(function(a,b){ return (b.c.creadoEn||'').localeCompare(a.c.creadoEn||''); });
-        if(!rows.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos creados aún.</div></div></td></tr>'; lucide.createIcons(); return; }
+        var rows=rowsFiltrados();
+        if(!rows.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div></td></tr>'; lucide.createIcons(); return; }
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
@@ -363,7 +413,7 @@
         lucide.createIcons();
     }
 
-    function renderAll(){ renderKPIs(); renderTodos(); renderFiltro('aceptado'); renderFiltro('rechazado'); if(TAB==='calendario') renderCalendario(); }
+    function renderAll(){ populateFilterOptions(); renderKPIs(); renderTodos(); renderFiltro('aceptado'); renderFiltro('rechazado'); if(TAB==='calendario') renderCalendario(); }
 
     // ============ Crear compromiso ============
     function guardarCompromiso(){
@@ -404,7 +454,8 @@
               '<div class="form-group"><label>Evidencia requerida</label><div style="font-size:12px;color:var(--text-muted)">'+escapeHtml(evLabel(c))+'</div></div>'+
               '<div class="form-group"><label>Evidencia enviada</label><div style="padding:4px 0">'+(e.archivos&&e.archivos.length?evThumbs(e):'<span style="color:var(--text-muted)">Aún no se ha enviado evidencia.</span>')+'</div></div>'+
               '<div class="form-group"><label>Enviado el</label><div style="font-size:13px">'+(e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</div></div>'+
-              '<div class="form-group"><label>% de cumplimiento (0–100)</label><input type="number" class="form-input" id="v-pct" min="0" max="100" value="'+(e.pctCumplimiento!=null?e.pctCumplimiento:100)+'"></div>'+
+              '<div class="form-group"><label>Justificación del colaborador</label><div style="font-size:13px;padding:4px 0;white-space:pre-wrap;background:var(--bg-color);border-radius:8px;padding:8px 10px">'+(e.justificacion?escapeHtml(e.justificacion):'<span style="color:var(--text-muted)">Sin justificación.</span>')+'</div></div>'+
+              '<div class="form-group"><label>% de cumplimiento (0–100)</label><div class="pct-slider-wrap"><input type="range" class="pct-slider" id="v-pct" min="0" max="100" value="'+(e.pctCumplimiento!=null?e.pctCumplimiento:100)+'" oninput="document.getElementById(\'v-pct-val\').textContent=this.value+\'%\';this.style.setProperty(\'--pct\',this.value+\'%\')"><span class="pct-slider-val" id="v-pct-val">'+(e.pctCumplimiento!=null?e.pctCumplimiento:100)+'%</span></div></div>'+
               '<div class="form-group full"><label>Observación (obligatoria si rechazas)</label><textarea class="form-textarea" id="v-obs" placeholder="Ej. La foto no demuestra lo solicitado; se requiere toma desde el frente.">'+escapeHtml(e.observacion||'')+'</textarea></div>'+
             '</div>'+
             '<div class="modal-actions">'+
@@ -413,6 +464,7 @@
               '<button class="btn btn-success" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'aceptado\')"><i data-lucide="check"></i> Aceptar y validar</button>'+
             '</div></div>';
         ov.style.display='flex';
+        var sl=document.getElementById('v-pct'); if(sl){ sl.style.setProperty('--pct', sl.value+'%'); }
         lucide.createIcons();
     }
     function validar(cid, uid, accion){
@@ -460,7 +512,7 @@
             for(var dd=1; dd<=daysInMonth; dd++){
                 var evs=evsForDate(y,m,dd);
                 var cls='cal-cell'+(isThisMonth&&today.getDate()===dd?' today':'');
-                html+='<div class="'+cls+'"><b>'+dd+'</b>'+evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); var c=s==='aceptado'?'ok':s==='rechazado'?'no':s==='enviado'?'env':''; return '<div class="cal-event '+c+'" onclick="abrirValidar(\''+r.c.id+'\',\''+escapeHtml(r.uid)+'\')" title="'+escapeHtml(r.c.descripcion)+' — '+escapeHtml(nombreUsuario(r.uid))+'">'+escapeHtml(nombreUsuario(r.uid).split(' ')[0])+'</div>'; }).join('')+'</div>';
+                html+='<div class="'+cls+'" onclick="abrirDia('+y+','+m+','+dd+')" title="Ver compromisos del día"><b>'+dd+'</b>'+evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); var c=s==='aceptado'?'ok':s==='rechazado'?'no':s==='enviado'?'env':''; return '<div class="cal-event '+c+'" onclick="event.stopPropagation();abrirValidar(\''+r.c.id+'\',\''+escapeHtml(r.uid)+'\')" title="'+escapeHtml(r.c.descripcion)+' — '+escapeHtml(nombreUsuario(r.uid))+'">'+escapeHtml(nombreUsuario(r.uid).split(' ')[0])+'</div>'; }).join('')+'</div>';
             }
             html+='</div>';
             body.innerHTML=html;
@@ -472,18 +524,35 @@
             var end=endd.getFullYear()+'-'+String(endd.getMonth()+1).padStart(2,'0')+'-'+String(endd.getDate()).padStart(2,'0');
             title.textContent='Semana del '+fmtFecha(start)+' al '+fmtFecha(end);
             var dows=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
-            var html=dows.map(function(dn,di){ var dt=new Date(monday); dt.setDate(monday.getDate()+di); var evs=evsForDate(dt.getFullYear(),dt.getMonth(),dt.getDate()); return '<div class="week-list-item" style="flex-direction:column;align-items:stretch;gap:6px"><div style="font-weight:800;color:var(--primary-blue)">'+dn+' '+dt.getDate()+'</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px">'+badge(s)+' '+escapeHtml(r.c.descripcion)+' — <b>'+escapeHtml(nombreUsuario(r.uid))+'</b> ('+escapeHtml(r.c.horaTermino||'')+')</div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>'; }).join('');
+            var html=dows.map(function(dn,di){ var dt=new Date(monday); dt.setDate(monday.getDate()+di); var evs=evsForDate(dt.getFullYear(),dt.getMonth(),dt.getDate()); return '<div class="week-list-item" style="flex-direction:column;align-items:stretch;gap:6px"><div style="font-weight:800;color:var(--primary-blue);cursor:pointer" onclick="abrirDia('+dt.getFullYear()+','+dt.getMonth()+','+dt.getDate()+')">'+dn+' '+dt.getDate()+' ▸</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px">'+badge(s)+' '+escapeHtml(r.c.descripcion)+' — <b>'+escapeHtml(nombreUsuario(r.uid))+'</b> ('+escapeHtml(r.c.horaTermino||'')+')</div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>'; }).join('');
             body.innerHTML=html;
         } else { // año
             var y=CAL_REF.getFullYear(); title.textContent='Resumen '+y;
             var html='<div class="year-grid">';
             for(var mm=0; mm<12; mm++){
                 var evs=[]; flatten().forEach(function(r){ if(r.c.fechaTermino && r.c.fechaTermino.slice(0,7)===y+'-'+String(mm+1).padStart(2,'0')) evs.push(r); });
-                html+='<div class="card" style="margin:0;padding:14px"><div style="font-weight:800;color:var(--primary-blue);margin-bottom:8px">'+meses[mm]+'</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px;margin-bottom:4px">'+badge(s)+' '+escapeHtml(r.c.descripcion.slice(0,28))+' <span style="color:var(--text-muted)">('+fmtFecha(r.c.fechaTermino)+')</span></div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>';
+                html+='<div class="card cal-month-card" style="margin:0;padding:14px" onclick="calIrMes('+y+','+mm+')"><div style="font-weight:800;color:var(--primary-blue);margin-bottom:8px">'+meses[mm]+'</div>'+(evs.length?evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="font-size:12px;margin-bottom:4px">'+badge(s)+' '+escapeHtml(r.c.descripcion.slice(0,28))+' <span style="color:var(--text-muted)">('+fmtFecha(r.c.fechaTermino)+')</span></div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>';
             }
             html+='</div>';
             body.innerHTML=html;
         }
+        lucide.createIcons();
+    }
+
+    function calIrMes(y,m){ CAL_REF=new Date(y,m,1); calSetView('mes'); }
+    function abrirDia(y,m,d){
+        var evs=evsForDate(y,m,d);
+        var ds=new Date(y,m,d).toISOString().slice(0,10);
+        var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        var ov=document.getElementById('modal-overlay');
+        var cuerpo;
+        if(!evs.length){
+            cuerpo='<div class="empty-state"><i data-lucide="calendar-off"></i><div>No hay compromisos para este día.</div></div>';
+        } else {
+            cuerpo=evs.map(function(r){ var s=estatusEntrega(r.c,r.uid); return '<div style="padding:11px 0;border-bottom:1px solid var(--border-color)"><div style="font-weight:700;font-size:13px;margin-bottom:4px">'+escapeHtml(r.c.descripcion)+(r.c.obra?' · <span style="color:var(--text-muted);font-weight:600">'+escapeHtml(r.c.obra)+'</span>':'')+'</div><div style="font-size:12px;color:var(--text-muted)">'+badge(s)+' '+escapeHtml(nombreUsuario(r.uid))+' · vence '+escapeHtml(r.c.horaTermino||'')+'</div></div>'; }).join('');
+        }
+        ov.innerHTML='<div class="modal-box" style="max-width:560px"><div class="modal-title"><i data-lucide="calendar-day" style="width:20px;height:20px"></i> '+ds.slice(8)+' de '+meses[m]+' '+y+'</div>'+cuerpo+'<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cerrar</button></div></div>';
+        ov.style.display='flex';
         lucide.createIcons();
     }
 

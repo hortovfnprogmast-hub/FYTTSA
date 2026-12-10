@@ -81,6 +81,32 @@
         .ev-file-pill { display:inline-flex; align-items:center; gap:6px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:600; margin:4px 4px 0 0; }
         .pct-bar { width:60px; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
         .pct-fill { height:100%; background:var(--success); }
+        .tabs-bar { display:flex; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid var(--border-color); flex-wrap:wrap; }
+        .tab-btn { background:var(--bg-color); border:1.5px solid var(--border-color); color:var(--text-muted); padding:9px 18px; font-size:13px; font-weight:700; cursor:pointer; border-radius:10px; display:inline-flex; align-items:center; gap:8px; font-family:inherit; }
+        .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
+        .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); }
+        .tab-btn i { width:16px; height:16px; }
+        .tab-content { display:none; }
+        .tab-content.active { display:block; }
+        .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:6px; }
+        .cal-cell { min-height:84px; background:var(--bg-color); border-radius:8px; padding:6px; font-size:11px; overflow:hidden; cursor:pointer; }
+        .cal-cell:hover { background:#eef2f7; }
+        .cal-cell.muted { opacity:.4; }
+        .cal-cell.today { outline:2px solid var(--primary-blue); }
+        .cal-dow { text-align:center; font-size:11px; font-weight:700; color:var(--text-muted); text-transform:uppercase; padding:4px 0; }
+        .cal-event { background:var(--primary-blue); color:#fff; border-radius:6px; padding:2px 6px; margin-top:3px; font-size:10px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; cursor:pointer; }
+        .cal-event.env { background:var(--warning); color:#fff; }
+        .cal-event.ok { background:var(--success); }
+        .cal-event.no { background:var(--danger); }
+        .cal-nav { display:flex; align-items:center; gap:10px; margin-bottom:12px; flex-wrap:wrap; }
+        .cal-seg { display:flex; gap:4px; background:var(--bg-color); border-radius:8px; padding:3px; }
+        .cal-seg button { border:none; background:transparent; padding:6px 12px; font-size:12px; font-weight:700; color:var(--text-muted); cursor:pointer; border-radius:6px; font-family:inherit; }
+        .cal-seg button.active { background:#fff; color:var(--primary-blue); box-shadow:0 1px 3px rgba(0,0,0,.1); }
+        .cal-month-title { font-size:16px; font-weight:800; color:var(--text-main); }
+        .week-list-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-bottom:1px solid var(--border-color); }
+        .year-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; }
+        .cal-month-card { cursor:pointer; transition:.15s; }
+        .cal-month-card:hover { box-shadow:0 4px 14px rgba(0,0,0,.1); transform:translateY(-1px); }
     </style>
 </head>
 <body>
@@ -109,20 +135,45 @@
                 <div class="kpi-card" style="border-left-color:var(--danger)"><div class="kpi-value" id="kpi-no">0</div><div class="kpi-label">Rechazados</div></div>
             </div>
 
-            <div class="card">
-                <div class="card-title"><i data-lucide="search"></i> Buscar compromisos</div>
-                <div class="filter-bar">
-                    <div class="form-group"><label>Fecha inicio</label><input type="date" class="form-input" id="bf-ini"></div>
-                    <div class="form-group"><label>Fecha término</label><input type="date" class="form-input" id="bf-fin"></div>
-                    <div class="form-group"><label>Estatus</label><select class="form-select" id="bf-est"><option value="">Todos</option><option value="pendiente">Pendientes</option><option value="enviado">Enviados</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option></select></div>
-                    <button class="btn" onclick="render()"><i data-lucide="filter"></i> Filtrar</button>
-                    <button class="btn btn-secondary" onclick="limpiarFiltro()"><i data-lucide="x"></i> Limpiar</button>
+            <div class="tabs-bar">
+                <button class="tab-btn active" data-tab="mis" onclick="switchTab('mis')"><i data-lucide="clipboard-list"></i> Mis compromisos</button>
+                <button class="tab-btn" data-tab="cal" onclick="switchTab('cal')"><i data-lucide="calendar"></i> Calendario</button>
+            </div>
+
+            <div class="tab-content active" id="tab-mis">
+                <div class="card">
+                    <div class="card-title"><i data-lucide="search"></i> Buscar compromisos</div>
+                    <div class="filter-bar">
+                        <div class="form-group"><label>Fecha inicio</label><input type="date" class="form-input" id="bf-ini"></div>
+                        <div class="form-group"><label>Fecha término</label><input type="date" class="form-input" id="bf-fin"></div>
+                        <div class="form-group"><label>Estatus</label><select class="form-select" id="bf-est"><option value="">Todos</option><option value="pendiente">Pendientes</option><option value="enviado">Enviados</option><option value="aceptado">Aceptados</option><option value="rechazado">Rechazados</option></select></div>
+                        <button class="btn btn-secondary" onclick="filtroUltimaSemana()"><i data-lucide="clock"></i> Última semana</button>
+                        <button class="btn" onclick="render()"><i data-lucide="filter"></i> Filtrar</button>
+                        <button class="btn btn-secondary" onclick="limpiarFiltro()"><i data-lucide="x"></i> Limpiar</button>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i data-lucide="clipboard-list"></i> Mis compromisos <span style="font-size:12px;color:var(--text-muted);font-weight:600;margin-left:auto">del más nuevo al más viejo</span></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Vence</th><th>Enviado</th><th>Estatus</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
                 </div>
             </div>
 
-            <div class="card">
-                <div class="card-title"><i data-lucide="clipboard-list"></i> Mis compromisos <span style="font-size:12px;color:var(--text-muted);font-weight:600;margin-left:auto">del más nuevo al más viejo</span></div>
-                <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Vence</th><th>Enviado</th><th>Estatus</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
+            <div class="tab-content" id="tab-cal">
+                <div class="card">
+                    <div class="cal-nav">
+                        <div class="cal-seg">
+                            <button id="seg-mes" class="active" onclick="calSetView('mes')">Mes</button>
+                            <button id="seg-semana" onclick="calSetView('semana')">Semana</button>
+                            <button id="seg-anio" onclick="calSetView('anio')">Año</button>
+                        </div>
+                        <button class="btn-mini" onclick="calPrev()"><i data-lucide="chevron-left"></i></button>
+                        <span class="cal-month-title" id="cal-title"></span>
+                        <button class="btn-mini" onclick="calNext()"><i data-lucide="chevron-right"></i></button>
+                        <button class="btn-mini" onclick="calHoy()" style="margin-left:auto"><i data-lucide="calendar-check"></i> Hoy</button>
+                    </div>
+                    <div id="cal-body"></div>
+                </div>
             </div>
         </main>
     </div>
@@ -172,6 +223,8 @@
     var STORE='fyttsa_compromisos';
     var COMPROMISOS=[];
     var USER_ID=null;
+    var TAB='mis';
+    var CAL_VIEW='mes', CAL_REF=new Date();
 
     function showToast(m){ var t=document.getElementById('toast'); if(!t)return; t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2400); }
     function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];}); }
@@ -234,6 +287,7 @@
         document.getElementById('kpi-env').textContent=env;
         document.getElementById('kpi-ok').textContent=ok;
         document.getElementById('kpi-no').textContent=no;
+        if(TAB==='cal') renderCalendario();
         var lista=filtrar(todos);
         var tb=document.getElementById('comp-tbody');
         if(!lista.length){ tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><div>No tienes compromisos con estos filtros.</div></div></td></tr>'; lucide.createIcons(); return; }
@@ -246,6 +300,80 @@
         lucide.createIcons();
     }
     function limpiarFiltro(){ document.getElementById('bf-ini').value=''; document.getElementById('bf-fin').value=''; document.getElementById('bf-est').value=''; render(); }
+
+    function filtroUltimaSemana(){
+        var hoy=new Date(); var ini=new Date(); ini.setDate(hoy.getDate()-7);
+        document.getElementById('bf-ini').value=ini.toISOString().slice(0,10);
+        document.getElementById('bf-fin').value=hoy.toISOString().slice(0,10);
+        document.getElementById('bf-est').value='';
+        render();
+    }
+    function switchTab(t){
+        TAB=t;
+        document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab')===t); });
+        document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.toggle('active', c.id==='tab-'+t); });
+        if(t==='cal') renderCalendario();
+    }
+
+    // ============ Calendario (igual que el admin: mes / semana / año) ============
+    function calSetView(v){ CAL_VIEW=v; document.querySelectorAll('.cal-seg button').forEach(function(b){ b.classList.remove('active'); }); document.getElementById('seg-'+(v==='anio'?'anio':v)).classList.add('active'); renderCalendario(); }
+    function calPrev(){ if(CAL_VIEW==='mes') CAL_REF.setMonth(CAL_REF.getMonth()-1); else if(CAL_VIEW==='anio') CAL_REF.setFullYear(CAL_REF.getFullYear()-1); else CAL_REF.setDate(CAL_REF.getDate()-7); renderCalendario(); }
+    function calNext(){ if(CAL_VIEW==='mes') CAL_REF.setMonth(CAL_REF.getMonth()+1); else if(CAL_VIEW==='anio') CAL_REF.setFullYear(CAL_REF.getFullYear()+1); else CAL_REF.setDate(CAL_REF.getDate()+7); renderCalendario(); }
+    function calHoy(){ CAL_REF=new Date(); renderCalendario(); }
+    function calIrMes(y,m){ CAL_REF=new Date(y,m,1); calSetView('mes'); }
+    function evsForDate(y,m,d){ var ds=new Date(y,m,d).toISOString().slice(0,10); return misCompromisos().filter(function(c){ return c.fechaTermino===ds; }); }
+    function renderCalendario(){
+        var body=document.getElementById('cal-body'); if(!body)return; var title=document.getElementById('cal-title');
+        var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        if(CAL_VIEW==='mes'){
+            var y=CAL_REF.getFullYear(), m=CAL_REF.getMonth();
+            title.textContent=meses[m]+' '+y;
+            var first=new Date(y,m,1); var startDow=(first.getDay()+6)%7;
+            var daysInMonth=new Date(y,m+1,0).getDate();
+            var today=new Date(); var isThisMonth=(today.getFullYear()===y&&today.getMonth()===m);
+            var dows=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+            var html='<div class="cal-grid">'+dows.map(function(d){return '<div class="cal-dow">'+d+'</div>';}).join('');
+            for(var i=0;i<startDow;i++){ html+='<div class="cal-cell muted"></div>'; }
+            for(var dd=1; dd<=daysInMonth; dd++){
+                var evs=evsForDate(y,m,dd);
+                var cls='cal-cell'+(isThisMonth&&today.getDate()===dd?' today':'');
+                html+='<div class="'+cls+'" onclick="abrirDia('+y+','+m+','+dd+')" title="Ver compromisos del día"><b>'+dd+'</b>'+evs.map(function(c){ var s=miEstatus(c); var cc=s==='aceptado'?'ok':s==='rechazado'?'no':s==='enviado'?'env':''; return '<div class="cal-event '+cc+'" onclick="event.stopPropagation();abrirEnviar(\''+c.id+'\')" title="'+escapeHtml(c.descripcion)+'">'+escapeHtml((c.descripcion||'').slice(0,18))+'</div>'; }).join('')+'</div>';
+            }
+            html+='</div>';
+            body.innerHTML=html;
+        } else if(CAL_VIEW==='semana'){
+            var ref=new Date(CAL_REF); var dow=(ref.getDay()+6)%7; var monday=new Date(ref); monday.setDate(ref.getDate()-dow);
+            var start=monday.getFullYear()+'-'+String(monday.getMonth()+1).padStart(2,'0')+'-'+String(monday.getDate()).padStart(2,'0');
+            var endd=new Date(monday); endd.setDate(monday.getDate()+6);
+            var end=endd.getFullYear()+'-'+String(endd.getMonth()+1).padStart(2,'0')+'-'+String(endd.getDate()).padStart(2,'0');
+            title.textContent='Semana del '+fmtFecha(start)+' al '+fmtFecha(end);
+            var dows=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+            var html=dows.map(function(dn,di){ var dt=new Date(monday); dt.setDate(monday.getDate()+di); var evs=evsForDate(dt.getFullYear(),dt.getMonth(),dt.getDate()); return '<div class="week-list-item" style="flex-direction:column;align-items:stretch;gap:6px"><div style="font-weight:800;color:var(--primary-blue);cursor:pointer" onclick="abrirDia('+dt.getFullYear()+','+dt.getMonth()+','+dt.getDate()+')">'+dn+' '+dt.getDate()+' ▸</div>'+(evs.length?evs.map(function(c){ var s=miEstatus(c); return '<div style="font-size:12px">'+badge(s)+' '+escapeHtml(c.descripcion)+' ('+escapeHtml(c.horaTermino||'')+')</div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>'; }).join('');
+            body.innerHTML=html;
+        } else {
+            var y=CAL_REF.getFullYear(); title.textContent='Resumen '+y;
+            var html='<div class="year-grid">';
+            for(var mm=0; mm<12; mm++){
+                var evs=[]; misCompromisos().forEach(function(c){ if(c.fechaTermino && c.fechaTermino.slice(0,7)===y+'-'+String(mm+1).padStart(2,'0')) evs.push(c); });
+                html+='<div class="card cal-month-card" style="margin:0;padding:14px" onclick="calIrMes('+y+','+mm+')"><div style="font-weight:800;color:var(--primary-blue);margin-bottom:8px">'+meses[mm]+'</div>'+(evs.length?evs.map(function(c){ var s=miEstatus(c); return '<div style="font-size:12px;margin-bottom:4px">'+badge(s)+' '+escapeHtml((c.descripcion||'').slice(0,28))+' <span style="color:var(--text-muted)">('+fmtFecha(c.fechaTermino)+')</span></div>'; }).join(''):'<div style="font-size:12px;color:var(--text-muted)">Sin compromisos</div>')+'</div>';
+            }
+            html+='</div>';
+            body.innerHTML=html;
+        }
+        lucide.createIcons();
+    }
+    function abrirDia(y,m,d){
+        var evs=evsForDate(y,m,d);
+        var ds=new Date(y,m,d).toISOString().slice(0,10);
+        var meses=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+        var ov=document.getElementById('modal-overlay');
+        var cuerpo;
+        if(!evs.length){ cuerpo='<div class="empty-state"><i data-lucide="calendar-off"></i><div>No hay compromisos para este día.</div></div>'; }
+        else { cuerpo=evs.map(function(c){ var s=miEstatus(c); var e=miEntrega(c); return '<div style="padding:11px 0;border-bottom:1px solid var(--border-color)"><div style="font-weight:700;font-size:13px;margin-bottom:4px">'+escapeHtml(c.descripcion)+(c.obra?' · <span style="color:var(--text-muted);font-weight:600">'+escapeHtml(c.obra)+'</span>':'')+'</div><div style="font-size:12px;color:var(--text-muted)">'+badge(s)+' vence '+escapeHtml(c.horaTermino||'')+(e&&e.enviadoEn?' · enviado '+fmtFechaHora(e.enviadoEn):'')+'</div></div>'; }).join(''); }
+        ov.innerHTML='<div class="modal-box" style="max-width:560px"><div class="modal-title"><i data-lucide="calendar-day" style="width:20px;height:20px"></i> '+ds.slice(8)+' de '+meses[m]+' '+y+'</div>'+cuerpo+'<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cerrar</button></div></div>';
+        ov.style.display='flex';
+        lucide.createIcons();
+    }
 
     // ============ Enviar evidencia (modal) ============
     var _envCid=null, _envFiles=[];
@@ -264,6 +392,7 @@
         if(tipos.indexOf('archivo')!==-1){ html+='<div class="form-group" style="margin-bottom:12px"><label>Archivo (cualquier tipo, sin límite)</label><div class="upload-zone" onclick="document.getElementById(\'up-arc\').click()"><i data-lucide="file"></i><div>Subir archivo</div></div><input type="file" id="up-arc" style="display:none" onchange="onFiles(this,\'any\')"></div>'; }
         if(tipos.indexOf('pdf')!==-1){ html+='<div class="form-group" style="margin-bottom:12px"><label>PDF</label><div class="upload-zone" onclick="document.getElementById(\'up-pdf\').click()"><i data-lucide="file-text"></i><div>Subir PDF</div></div><input type="file" id="up-pdf" accept="application/pdf,.pdf" style="display:none" onchange="onFiles(this,\'any\')"></div>'; }
         html+='<div class="form-group"><label>Evidencia cargada</label><div id="env-lista" style="min-height:40px">'+renderLista(_envFiles)+'</div></div>'+
+              '<div class="form-group" style="margin-bottom:12px"><label>Justificación / comentario del compromiso</label><textarea class="form-textarea" id="env-just" placeholder="Explica brevemente cómo o por qué cumpliste este compromiso.">'+escapeHtml((e&&e.justificacion)||'')+'</textarea></div>'+
               '<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'+
               '<button class="btn btn-success" onclick="confirmarEnviar()"><i data-lucide="send"></i> Enviar</button></div>';
         var ov=document.getElementById('modal-overlay');
@@ -312,7 +441,8 @@
         }
         c.entregas=c.entregas||{};
         var prev=c.entregas[USER_ID]||{};
-        c.entregas[USER_ID]={ enviadoEn:new Date().toISOString(), archivos:_envFiles.slice(), estatus:'enviado', validadoEn:null, validadoPor:null, pctCumplimiento:null, observacion:'' };
+        var just=(document.getElementById('env-just')||{}).value||'';
+        c.entregas[USER_ID]={ enviadoEn:new Date().toISOString(), archivos:_envFiles.slice(), justificacion:just, estatus:'enviado', validadoEn:null, validadoPor:null, pctCumplimiento:null, observacion:'' };
         saveCompromiso(c);
         cerrarModal();
         showToast('Evidencia enviada. Queda como Enviado hasta que el administrador la valide.');
