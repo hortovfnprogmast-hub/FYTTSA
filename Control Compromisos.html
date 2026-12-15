@@ -157,14 +157,16 @@
             <div class="tab-content active" id="tab-nuevo">
                 <div class="card">
                     <div class="card-title"><i data-lucide="plus"></i> Generar nuevo compromiso</div>
-                    <div class="card-note">Asigna el mismo compromiso a hasta 4 colaboradores en paralelo. Cada uno enviará su evidencia; no cuenta como cubierto hasta que tú lo valides.</div>
+                    <div class="card-note">Te autoasignas el compromiso (tú eres el responsable). Indica quién te lo pidió y, de forma opcional, asigna hasta 4 colaboradores más. Cada asignado enviará su evidencia; no cuenta como cubierto hasta que lo valides.</div>
                     <div class="form-grid">
+                        <div class="form-group full"><label>Responsable (autoasignado)</label><div style="font-weight:700;font-size:14px;padding:6px 0" id="f-yo">—</div></div>
                         <div class="form-group full"><label>Descripción del compromiso *</label><textarea class="form-textarea" id="f-desc" placeholder="Ej. Evidencia fotográfica del avance de loseta en planta baja"></textarea></div>
                         <div class="form-group"><label>Fecha de inicio *</label><input type="date" class="form-input" id="f-ini"></div>
                         <div class="form-group"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
                         <div class="form-group"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
                         <div class="form-group"><label>Obra (opcional)</label><input type="text" class="form-input" id="f-obra" list="dl-obras" placeholder="Escribe o elige una obra"></div>
-                        <div class="form-group full"><label>Asignar a colaboradores (hasta 4) *</label>
+                        <div class="form-group full"><label>¿Quién le pidió generar el compromiso? *</label><select class="form-select" id="f-pidio"></select></div>
+                        <div class="form-group full"><label>Asignar a colaboradores (hasta 4, adicionales)</label>
                             <div id="f-users" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
                         </div>
                         <div class="form-group full"><label>Tipo de evidencia requerida *</label>
@@ -341,6 +343,18 @@
         var html='';
         for(var i=0;i<4;i++){ html+='<select class="form-select" data-user="'+i+'">'+opts+'</select>'; }
         wrap.innerHTML=html;
+        renderPidioSelect(); renderYo();
+    }
+    function renderPidioSelect(){
+        var sel=document.getElementById('f-pidio'); if(!sel)return;
+        var cur=sel.value;
+        sel.innerHTML='<option value="">— Selecciona —</option>'+USUARIOS.map(function(u){return '<option value="'+escapeHtml(u.id)+'">'+escapeHtml(u.nombre)+'</option>';}).join('');
+        sel.value=cur;
+    }
+    function renderYo(){
+        var el=document.getElementById('f-yo'); if(!el)return;
+        var name=localStorage.getItem('workerName')||localStorage.getItem('userName')||nombreUsuario(fyttsa_getUserId())||fyttsa_getUserId()||'—';
+        el.textContent=name+' (tú)';
     }
     function toggleFotosN(){ var cb=document.querySelector('.ev-check[value="fotos"]'); document.getElementById('f-fotos-n-wrap').style.display=cb.checked?'':'none'; }
 
@@ -395,7 +409,7 @@
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
-            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
+            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
         }).join('');
         lucide.createIcons();
     }
@@ -422,19 +436,23 @@
         var fin=document.getElementById('f-fin').value;
         var hora=document.getElementById('f-hora').value;
         var obra=document.getElementById('f-obra').value.trim();
+        var pidio=document.getElementById('f-pidio').value;
         if(!desc||!ini||!fin||!hora){ showToast('Completa descripción, fechas y hora límite'); return; }
         if(fin<ini){ showToast('La fecha de término no puede ser anterior a la de inicio'); return; }
-        var users=[]; document.querySelectorAll('#f-users select').forEach(function(s){ if(s.value) users.push(s.value); });
-        users=users.filter(function(v,i,a){ return a.indexOf(v)===i; }); // únicos
-        if(!users.length){ showToast('Asigna al menos a un colaborador'); return; }
-        if(users.length>4){ showToast('Máximo 4 colaboradores por compromiso'); return; }
+        if(!pidio){ showToast('Indica quién te pidió generar el compromiso'); return; }
+        var self=fyttsa_getUserId();
+        var colab=[]; document.querySelectorAll('#f-users select').forEach(function(s){ if(s.value) colab.push(s.value); });
+        colab=colab.filter(function(v,i,a){ return a.indexOf(v)===i && v!==self; }); // únicos, sin el responsable
+        if(colab.length>4){ showToast('Máximo 4 colaboradores adicionales'); return; }
         var tipos=[]; document.querySelectorAll('.ev-check:checked').forEach(function(c){ tipos.push(c.value); });
         if(!tipos.length){ showToast('Selecciona al menos un tipo de evidencia'); return; }
-        var c={ id:'', descripcion:desc, obra:obra, fechaInicio:ini, fechaTermino:fin, horaTermino:hora, usuarios:users, evidenciaTipos:tipos, fotosRequeridas:(tipos.indexOf('fotos')!==-1)?(+document.getElementById('f-fotos-n').value||1):0, creadoPor:fyttsa_getUserId(), creadoEn:new Date().toISOString(), entregas:{} };
+        var usuarios=[self].concat(colab);
+        var c={ id:'', descripcion:desc, obra:obra, fechaInicio:ini, fechaTermino:fin, horaTermino:hora, pidioQuien:pidio, usuarios:usuarios, evidenciaTipos:tipos, fotosRequeridas:(tipos.indexOf('fotos')!==-1)?(+document.getElementById('f-fotos-n').value||1):0, creadoPor:self, creadoEn:new Date().toISOString(), entregas:{} };
         saveCompromiso(c);
-        showToast('Compromiso creado y asignado a '+users.length+' colaborador(es)');
+        showToast('Compromiso autoasignado'+(colab.length?(' +'+colab.length+' colaborador(es)'):'')+' · solicitado por '+nombreUsuario(pidio));
         // limpiar form
         document.getElementById('f-desc').value=''; document.getElementById('f-obra').value='';
+        document.getElementById('f-pidio').value='';
         document.querySelectorAll('#f-users select').forEach(function(s){ s.value=''; });
         document.querySelectorAll('.ev-check:checked').forEach(function(cb){ cb.checked=false; });
         toggleFotosN();
@@ -451,6 +469,7 @@
             '<div class="form-grid full-1" style="grid-template-columns:1fr">'+
               '<div class="form-group"><label>Compromiso</label><div style="font-weight:700;font-size:14px;padding:8px 0">'+escapeHtml(c.descripcion)+(c.obra?' · '+escapeHtml(c.obra):'')+'</div></div>'+
               '<div class="form-group"><label>Colaborador / Vence</label><div style="font-size:13px;padding:4px 0">'+escapeHtml(nombreUsuario(uid))+' — vence '+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</div></div>'+
+              (c.pidioQuien?'<div class="form-group"><label>Solicitado por</label><div style="font-size:13px;padding:4px 0">'+escapeHtml(nombreUsuario(c.pidioQuien))+'</div></div>':'')+
               '<div class="form-group"><label>Evidencia requerida</label><div style="font-size:12px;color:var(--text-muted)">'+escapeHtml(evLabel(c))+'</div></div>'+
               '<div class="form-group"><label>Evidencia enviada</label><div style="padding:4px 0">'+(e.archivos&&e.archivos.length?evThumbs(e):'<span style="color:var(--text-muted)">Aún no se ha enviado evidencia.</span>')+'</div></div>'+
               '<div class="form-group"><label>Enviado el</label><div style="font-size:13px">'+(e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</div></div>'+
