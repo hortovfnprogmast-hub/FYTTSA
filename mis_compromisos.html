@@ -78,6 +78,13 @@
         .modal-box { background:#fff; border-radius:16px; padding:22px; width:100%; max-width:560px; max-height:90vh; overflow-y:auto; box-shadow:0 20px 50px rgba(0,0,0,.25); }
         .modal-title { font-size:16px; font-weight:800; color:var(--primary-blue); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
         .modal-actions { display:flex; gap:10px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
+        .nuevo-overlay { position:fixed; inset:0; background:rgba(15,23,42,.55); display:none; align-items:center; justify-content:center; z-index:1000; padding:16px; }
+        .nuevo-overlay.open { display:flex; }
+        .nuevo-overlay .modal-box { max-height:calc(90vh - 90px); margin-bottom:70px; }
+        .fab-cerrar { position:fixed; right:20px; bottom:24px; display:flex; align-items:center; gap:8px; background:#fff; color:var(--danger); border:1.5px solid var(--danger); padding:12px 18px; border-radius:999px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; box-shadow:0 10px 24px rgba(15,23,42,.28); z-index:1050; }
+        .fab-cerrar:hover { background:var(--danger); color:#fff; }
+        .fab-cerrar i, .fab-cerrar svg { width:16px; height:16px; }
+        @media (max-width:640px){ .fab-cerrar{ right:16px; bottom:16px; } }
         .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:#fff; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1100; opacity:0; transition:opacity .25s; pointer-events:none; }
         .toast.show { opacity:1; }
         .upload-zone { border:2px dashed var(--border-color); border-radius:14px; padding:20px; text-align:center; color:var(--text-muted); cursor:pointer; transition:all .2s; margin-bottom:10px; }
@@ -88,14 +95,14 @@
         .ev-file-pill { display:inline-flex; align-items:center; gap:6px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:4px 10px; font-size:12px; font-weight:600; margin:4px 4px 0 0; }
         .pct-bar { width:60px; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
         .pct-fill { height:100%; background:var(--success); }
-        .tabs-bar { display:flex; gap:28px; margin-bottom:16px; padding-bottom:0; border-bottom:2px solid var(--border-color); flex-wrap:nowrap; justify-content:flex-start; }
-        .tab-btn { background:transparent; border:none; border-bottom:2px solid transparent; color:var(--text-muted); padding:10px 2px; font-size:14px; font-weight:600; cursor:pointer; border-radius:0; display:inline-flex; align-items:center; gap:8px; font-family:inherit; flex:0 0 auto; margin-bottom:-2px; }
-        .tab-btn:hover { color:var(--text-main); }
-        .tab-btn.active { color:var(--primary-blue); border-bottom-color:var(--primary-blue); font-weight:700; }
+        .tabs-bar { display:flex; gap:8px; margin-bottom:16px; padding-bottom:12px; border-bottom:2px solid var(--border-color); flex-wrap:wrap; width:fit-content; margin-left:auto; justify-content:flex-end; }
+        .tab-btn { background:var(--bg-color); border:1.5px solid var(--border-color); color:var(--text-muted); padding:9px 18px; font-size:13px; font-weight:700; cursor:pointer; border-radius:10px; display:inline-flex; align-items:center; justify-content:center; gap:8px; font-family:inherit; flex:1 1 0; max-width:160px; }
+        .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
+        .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); }
         .tab-btn i, .tab-btn svg { width:16px; height:16px; flex:0 0 16px; }
         .kpi-toggle { display:none; }
         @media (max-width:640px){
-            .tabs-bar { width:100%; flex-direction:column; gap:8px; padding-bottom:12px; }
+            .tabs-bar { width:100%; margin-left:0; flex-direction:column; gap:8px; padding-bottom:12px; }
             .tab-btn { width:100%; flex:0 0 auto; max-width:none; background:var(--bg-color); border:1.5px solid var(--border-color); border-radius:10px; padding:12px 16px; font-weight:700; font-size:14px; margin-bottom:0; }
             .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
             .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); border-bottom:none; }
@@ -155,41 +162,11 @@
             </div>
 
             <div class="tabs-bar">
-                <button class="tab-btn active" data-tab="nuevo" onclick="switchTab('nuevo')"><i data-lucide="plus-circle"></i> Nuevo compromiso</button>
-                <button class="tab-btn" data-tab="mis" onclick="switchTab('mis')"><i data-lucide="clipboard-list"></i> Mis compromisos</button>
+                <button class="tab-btn active" data-tab="mis" onclick="switchTab('mis')"><i data-lucide="clipboard-list"></i> Mis compromisos</button>
                 <button class="tab-btn" data-tab="cal" onclick="switchTab('cal')"><i data-lucide="calendar"></i> Calendario</button>
             </div>
 
-            <div class="tab-content active" id="tab-nuevo">
-                <div class="card">
-                    <div class="card-title"><i data-lucide="plus"></i> Generar nuevo compromiso</div>
-                    <div class="card-note">Te autoasignas el compromiso (tú eres el responsable). Indica quién te lo pidió y, de forma opcional, asigna hasta 4 colaboradores más. Cada asignado enviará su evidencia.</div>
-                    <div class="form-grid">
-                        <div class="form-group full"><label>Responsable (autoasignado)</label><div style="font-weight:700;font-size:14px;padding:6px 0" id="f-yo">—</div></div>
-                        <div class="form-group full"><label>Descripción del compromiso *</label><textarea class="form-textarea" id="f-desc" placeholder="Ej. Evidencia fotográfica del avance de loseta en planta baja"></textarea></div>
-                        <div class="form-group full"><label>Fecha de inicio *</label><input type="date" class="form-input" id="f-ini"></div>
-                        <div class="form-group full"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
-                        <div class="form-group full"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
-                        <div class="form-group full"><label>Obra (opcional)</label><input type="text" class="form-input" id="f-obra" list="dl-obras" placeholder="Escribe o elige una obra"></div>
-                        <div class="form-group full"><label>¿Quién le pidió generar el compromiso? *</label><select class="form-select" id="f-pidio"></select></div>
-                        <div class="form-group full"><label>Asignar a colaboradores (hasta 4, adicionales)</label>
-                            <div id="f-users" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
-                        </div>
-                        <div class="form-group full"><label>Tipo de evidencia requerida *</label>
-                            <div class="check-row">
-                                <label><input type="checkbox" class="ev-check" value="fotos" onchange="toggleFotosN()"> Fotografías</label>
-                                <label><input type="checkbox" class="ev-check" value="archivo"> Archivo</label>
-                                <label><input type="checkbox" class="ev-check" value="pdf"> PDF</label>
-                                <label><input type="checkbox" class="ev-check" value="captura"> Captura de pantalla</label>
-                            </div>
-                        </div>
-                        <div class="form-group" id="f-fotos-n-wrap" style="display:none"><label>¿Cuántas fotografías requiere?</label><input type="number" class="form-input" id="f-fotos-n" min="1" value="1"></div>
-                    </div>
-                    <div class="modal-actions"><button class="btn" onclick="guardarCompromiso()"><i data-lucide="save"></i> Crear compromiso</button></div>
-                </div>
-            </div>
-
-            <div class="tab-content" id="tab-mis">
+            <div class="tab-content active" id="tab-mis">
                 <div class="card">
                     <div class="card-title"><i data-lucide="search"></i> Buscar compromisos</div>
                     <div class="filter-bar">
@@ -229,6 +206,35 @@
 
     <datalist id="dl-obras"></datalist>
     <div class="modal-overlay" id="modal-overlay"></div>
+    <div class="nuevo-overlay" id="nuevo-overlay">
+        <div class="modal-box" style="max-width:640px">
+            <div class="modal-title"><i data-lucide="plus-circle"></i> Generar nuevo compromiso</div>
+            <div class="card-note">Te autoasignas el compromiso (tú eres el responsable). Indica quién te lo pidió y, de forma opcional, asigna hasta 4 colaboradores más. Cada asignado enviará su evidencia.</div>
+            <div class="form-grid">
+                <div class="form-group full"><label>Responsable (autoasignado)</label><div style="font-weight:700;font-size:14px;padding:6px 0" id="f-yo">—</div></div>
+                <div class="form-group full"><label>Descripción del compromiso *</label><textarea class="form-textarea" id="f-desc" placeholder="Ej. Evidencia fotográfica del avance de loseta en planta baja"></textarea></div>
+                <div class="form-group full"><label>Fecha de inicio *</label><input type="date" class="form-input" id="f-ini"></div>
+                <div class="form-group full"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
+                <div class="form-group full"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
+                <div class="form-group full"><label>Obra (opcional)</label><input type="text" class="form-input" id="f-obra" list="dl-obras" placeholder="Escribe o elige una obra"></div>
+                <div class="form-group full"><label>¿Quién le pidió generar el compromiso? *</label><select class="form-select" id="f-pidio"></select></div>
+                <div class="form-group full"><label>Asignar a colaboradores (hasta 4, adicionales)</label>
+                    <div id="f-users" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px"></div>
+                </div>
+                <div class="form-group full"><label>Tipo de evidencia requerida *</label>
+                    <div class="check-row">
+                        <label><input type="checkbox" class="ev-check" value="fotos" onchange="toggleFotosN()"> Fotografías</label>
+                        <label><input type="checkbox" class="ev-check" value="archivo"> Archivo</label>
+                        <label><input type="checkbox" class="ev-check" value="pdf"> PDF</label>
+                        <label><input type="checkbox" class="ev-check" value="captura"> Captura de pantalla</label>
+                    </div>
+                </div>
+                <div class="form-group" id="f-fotos-n-wrap" style="display:none"><label>¿Cuántas fotografías requiere?</label><input type="number" class="form-input" id="f-fotos-n" min="1" value="1"></div>
+            </div>
+            <div class="modal-actions"><button class="btn" onclick="guardarCompromiso()"><i data-lucide="save"></i> Crear compromiso</button></div>
+        </div>
+        <button class="fab-cerrar" onclick="cerrarNuevo()"><i data-lucide="x-circle"></i> Cerrar</button>
+    </div>
     <div class="toast" id="toast"></div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -365,7 +371,7 @@
         document.querySelectorAll('.ev-check:checked').forEach(function(cb){ cb.checked=false; });
         toggleFotosN();
         setDefaultFechas();
-        switchTab('mis');
+        cerrarNuevo();
         lucide.createIcons();
     }
 
@@ -451,6 +457,7 @@
         document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b.getAttribute('data-tab')===t); });
         document.querySelectorAll('.tab-content').forEach(function(c){ c.classList.toggle('active', c.id==='tab-'+t); });
         if(t==='cal') renderCalendario();
+        if(t==='mis') abrirNuevo(); else cerrarNuevo(); // la ventana de nuevo compromiso aparece al entrar a Mis compromisos
     }
 
     // ============ Calendario (igual que el admin: mes / semana / año) ============
@@ -587,6 +594,10 @@
     }
     function cerrarModal(){ var ov=document.getElementById('modal-overlay'); ov.innerHTML=''; ov.style.display='none'; }
 
+    // ============ Ventana emergente: nuevo compromiso ============
+    function abrirNuevo(){ var ov=document.getElementById('nuevo-overlay'); if(!ov) return; ov.classList.add('open'); setDefaultFechas(); lucide.createIcons(); }
+    function cerrarNuevo(){ var ov=document.getElementById('nuevo-overlay'); if(!ov) return; ov.classList.remove('open'); }
+
     // pegar captura de pantalla con Ctrl+V
     document.addEventListener('paste', function(ev){
         if(!document.getElementById('modal-overlay')||document.getElementById('modal-overlay').style.display!=='flex') return;
@@ -605,8 +616,8 @@
             var link=document.getElementById('link-mis-compromisos'); if(link) link.classList.add('active');
         }).catch(function(e){ console.error(e); });
         var t=document.getElementById('toggle-menu'); if(t) t.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
-        // Al entrar al módulo siempre se muestra primero "Nuevo compromiso".
-        switchTab('nuevo');
+        // Al entrar al módulo se abre en automático la ventana de nuevo compromiso.
+        switchTab('mis');
         setDefaultFechas();
         loadCompromisos().then(function(){ loadUsers(); });
         setInterval(function(){ loadCompromisos(); }, 30000);
