@@ -27,8 +27,14 @@
         .nav-item { display:flex; align-items:center; gap:12px; padding:10px 15px; color:var(--text-main); text-decoration:none; font-size:14px; font-weight:500; border-radius:10px; margin-bottom:2px; transition:.2s; }
         .nav-item:hover { background:var(--bg-color); }
         .nav-item.active { background-color:#e8e8e8!important; color:#000!important; font-weight:700!important; border-left:4px solid #000!important; border-radius:8px!important; }
-        .content { flex:1; padding:30px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-        @media (max-width:768px){ .content{padding:20px;} }
+        .content { flex:1; padding:0 30px 30px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        /* Scroll horizontal del body bloqueado: solo .content es el área de scroll */
+        html, body { overflow-x:hidden; max-width:100%; }
+        @media (max-width:768px){ .content{ padding:0 20px 20px; } }
+        /* Aire superior de .content (sin padding-top, para que el título sticky
+           ancle exactamente en el tope): este espaciador da el margen equivalente. */
+        .ptop { height:30px; }
+        @media (max-width:768px){ .ptop { height:20px; } }
         .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:8px; }
         .page-title i { width:28px; height:28px; }
         .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:20px; }
@@ -43,14 +49,24 @@
         .tab-btn i, .tab-btn svg { width:16px; height:16px; flex:0 0 16px; }
         .kpi-toggle { display:none; }
         @media (max-width:640px){
-            .tabs-bar { width:100%; margin-left:0; flex-direction:row; flex-wrap:wrap; gap:8px; padding-bottom:12px; }
-            .tab-btn { width:auto; flex:0 0 auto; max-width:none; background:var(--bg-color); border:1.5px solid var(--border-color); border-radius:10px; padding:12px 16px; font-weight:700; font-size:14px; margin-bottom:0; white-space:nowrap; }
-            .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
-            .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); border-bottom:none; }
+            /* Botonera móvil: Calendario y Compromisos y entregas ocupan todo el
+               ancho (mismo tamaño que el botón Estatus); Aceptado y Rechazado
+               van abajo en mitades 50/50. */
+            .tabs-bar { width:100%; margin-left:0; display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:12px; }
+            .tabs-bar .tab-btn { width:100%; max-width:none; background:var(--bg-color); border:1.5px solid var(--border-color); border-radius:10px; padding:12px 16px; font-weight:700; font-size:14px; margin-bottom:0; white-space:nowrap; justify-content:center; }
+            /* Orden en celular: Calendario arriba, luego Compromisos y entregas
+               (ambos a todo lo ancho) y Aceptado | Rechazado en mitades abajo. */
+            .tabs-bar .tab-btn[data-tab="calendario"] { order:-2; grid-column:1 / -1; }
+            .tabs-bar .tab-btn[data-tab="entregas"] { order:-1; grid-column:1 / -1; }
+            .tabs-bar .tab-btn:hover { background:#fff; color:var(--text-main); border-color:var(--primary-blue); }
+            .tabs-bar .tab-btn.active { background:var(--primary-blue); color:#fff; border-color:var(--primary-blue); border-bottom:none; }
             .kpi-toggle { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; background:var(--primary-blue); color:#fff; border:none; padding:12px 16px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; margin-bottom:8px; }
             .kpi-toggle i, .kpi-toggle svg { width:18px; height:18px; }
             .kpi-grid { display:none; }
             .kpi-grid.open { display:grid; }
+            /* Sin barra de búsqueda en celular: el filtrado por mes/año/estatus
+               queda disponible en escritorio; en móvil se navega por pestañas. */
+            .filter-bar { display:none !important; }
         }
         .tab-content { display:none; }
         .tab-content.active { display:block; }
@@ -115,6 +131,13 @@
         .badge-estatus-enviado { background:#111827; color:#fff; }
         .badge-estatus-aceptado { background:#000; color:#fff; border:1px solid #000; }
         .badge-estatus-rechazado { background:#fff; color:#000; border:1.5px solid #000; }
+        /* Título "Compromisos y entregas" fijo: la línea gris bajo el título queda
+           anclada en el tope del área de scroll mientras el admin recorre la lista.
+           top:0 (sin offsets negativos) para que el anclaje funcione igual en
+           Chrome, Firefox y Safari/iOS. .content no tiene padding-top. */
+        .sticky-card { position:relative; }
+        .sticky-title { position:sticky; top:0; z-index:6; margin:-24px -24px 16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border-color); border-radius:20px 20px 0 0; }
+        @media (max-width:768px){ .sticky-title { margin:-24px -20px 14px; padding:12px 20px; } }
         @media (max-width:768px){
             #tab-entregas .table-wrap, #tab-aceptado .table-wrap, #tab-rechazado .table-wrap { display:none; }
             #tab-entregas .grp-list, #tab-aceptado .grp-list, #tab-rechazado .grp-list { display:block; }
@@ -211,6 +234,7 @@
     <div class="main-layout">
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
+            <div class="ptop"></div>
             <div class="page-title"><i data-lucide="handshake"></i> Control Compromisos</div>
             <div class="page-subtitle">Crea compromisos asignados a hasta 4 colaboradores, revisa la evidencia que envían y válidalos (aceptar / no valida con observación y % de cumplimiento).</div>
 
@@ -230,9 +254,8 @@
             </div>
 
             <div class="tab-content active" id="tab-entregas">
-                <div class="card">
-                    <div class="card-title"><i data-lucide="clipboard-list"></i> Compromisos y entregas</div>
-                    <div class="card-note">Cada fila es un compromiso. Filtra por mes/año, estatus, obra o colaborador para ubicarlo rápido. Cuando envíen evidencia aparecerá con estatus <b>Enviado</b>; pulsa <b>Validar</b> para aceptar o rechazar.</div>
+                <div class="card sticky-card">
+                    <div class="card-title sticky-title"><i data-lucide="clipboard-list"></i> Compromisos y entregas</div>
                     <div class="filter-bar">
                         <div class="form-group"><label>Mes</label><select class="form-select" id="fil-mes" onchange="renderTodos()"><option value="01">Enero</option><option value="02">Febrero</option><option value="03">Marzo</option><option value="04">Abril</option><option value="05">Mayo</option><option value="06">Junio</option><option value="07">Julio</option><option value="08">Agosto</option><option value="09">Septiembre</option><option value="10">Octubre</option><option value="11">Noviembre</option><option value="12">Diciembre</option></select></div>
                         <div class="form-group"><label>Año</label><select class="form-select" id="fil-anio" onchange="renderTodos()"></select></div>
@@ -241,7 +264,7 @@
                         <div class="form-group"><label>Colaborador</label><select class="form-select" id="fil-user" onchange="renderTodos()"><option value="">Todos</option></select></div>
                         <button class="btn btn-secondary" onclick="limpiarFiltros()"><i data-lucide="x"></i> Limpiar</button>
                     </div>
-                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Evidencia</th><th>Enviado</th><th>Estatus</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-todos"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Estatus</th><th>Evidencia</th><th>Enviado</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-todos"></tbody></table></div>
                     <div class="grp-list" id="grp-todos"></div>
                 </div>
             </div>
@@ -249,7 +272,7 @@
             <div class="tab-content" id="tab-aceptado">
                 <div class="card">
                     <div class="card-title"><i data-lucide="check-circle-2"></i> Compromisos aceptados</div>
-                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Validado</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-aceptado"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Estatus</th><th>Enviado</th><th>Validado</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-aceptado"></tbody></table></div>
                     <div class="grp-list" id="grp-aceptado"></div>
                 </div>
             </div>
@@ -258,7 +281,7 @@
                 <div class="card">
                     <div class="card-title"><i data-lucide="x-circle"></i> Compromisos rechazados</div>
                     <div class="card-note">Observación del administrador sobre por qué no se validó.</div>
-                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Observación</th><th>Acción</th></tr></thead><tbody id="tbody-rechazado"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Estatus</th><th>Enviado</th><th>Observación</th><th>Acción</th></tr></thead><tbody id="tbody-rechazado"></tbody></table></div>
                     <div class="grp-list" id="grp-rechazado"></div>
                 </div>
             </div>
@@ -511,14 +534,14 @@
         var grp=document.getElementById('grp-todos');
         var rows=rowsFiltrados();
         if(!rows.length){
-            if(tb) tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div></td></tr>';
+            if(tb) tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div></td></tr>';
             if(grp) grp.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div>';
             lucide.createIcons(); return;
         }
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
-            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
+            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
         }).join('');
         if(grp) renderGrpLista(grp, rows, 'todos');
         lucide.createIcons();
@@ -533,11 +556,11 @@
             lucide.createIcons(); return;
         }
         tb.innerHTML=rows.map(function(r){
-            var c=r.c, uid=r.uid, e=entregaDe(c,uid);
+            var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             if(estatus==='aceptado'){
-                return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+(e&&e.validadoEn?fmtFechaHora(e.validadoEn):'—')+'</td><td>'+pctHtml(c,uid)+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button></td></tr>';
+                return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+(e&&e.validadoEn?fmtFechaHora(e.validadoEn):'—')+'</td><td>'+pctHtml(c,uid)+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button></td></tr>';
             }
-            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:320px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Revisar</button></td></tr>';
+            return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:320px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Revisar</button></td></tr>';
         }).join('');
         if(grp) renderGrpLista(grp, rows, estatus);
         lucide.createIcons();
@@ -563,7 +586,7 @@
                 return '<div class="grp-item" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')">'
                     +'<div class="gi-top"><div class="gi-desc">'+escapeHtml(c.descripcion)+'</div>'+nivelBadge(c)+'</div>'
                     +'<div class="gi-nivel">'+estatusBajoBadge(s)+'</div>'
-                    +'<div class="gi-meta">'+escapeHtml(nombreUsuario(uid))+(c.obra?'<span>'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<span>Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+extra+'<span>Enviado: '+((e&&e.enviadoEn)?fmtFechaHora(e.enviadoEn):'—')+'</span>'+validado+'<span>Vence: <b>'+escapeHtml(c.horaTermino||'—')+'</b></span></div>'
+                    +'<div class="gi-meta">'+escapeHtml(nombreUsuario(uid))+(c.obra?'<span>'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<span>Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+extra+'<span>Enviado: '+((e&&e.enviadoEn)?fmtFechaHora(e.enviadoEn):'—')+'</span>'+validado+'<span>Hora límite: <b>'+escapeHtml(c.horaTermino||'—')+'</b></span></div>'
                     + obs
                     + pct
                     +'</div>';
