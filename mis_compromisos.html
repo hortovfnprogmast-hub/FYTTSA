@@ -98,10 +98,11 @@
         .grp-item .gi-nivel { margin-top:-2px; }
         .grp-item .gi-tap { display:flex; align-items:center; justify-content:flex-end; gap:4px; font-size:11px; font-weight:700; color:var(--text-muted); }
         .grp-item .gi-tap i, .grp-item .gi-tap svg { width:13px; height:13px; }
-        /* Encabezado de fecha mejor separado del contenido: ancla + más aire */
-        .grp-head { position:sticky; top:0; z-index:5; margin-bottom:10px; }
-        .grp-head + .grp-item { margin-top:12px; }
+        /* Encabezados de fecha separados del contenido: aire antes de cada fecha
+           (la primera ya hereda el margen del título) y tras cada grupo. */
+        .grp-head { margin-bottom:10px; }
         .grp-item + .grp-item { margin-top:10px; }
+        .grp-item + .grp-head, .grp-head + .grp-item { margin-top:14px; }
         /* Fila de tabla clicable en escritorio */
         tr.row-click { cursor:pointer; }
         tr.row-click:hover td { background:#f1f5f9; }
@@ -175,11 +176,14 @@
         }
         .tab-content { display:none; }
         .tab-content.active { display:block; }
-        /* Título "Mis compromisos" fijo: queda anclado al hacer scroll sobre la lista */
+        /* Título "Mis compromisos" fijo: la línea gris bajo el título queda anclada
+           en el tope del área de scroll mientras el usuario recorre sus compromisos.
+           top:-30px compensa el padding superior de .content para que la línea
+           quede pegada al borde visible (en móvil el padding es 20px). */
         .mis-card { position:relative; }
-        .mis-card-title { position:sticky; top:-31px; z-index:6; margin:-24px -24px 16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border-color); border-radius:20px 20px 0 0; }
+        .mis-card-title { position:sticky; top:-30px; z-index:6; margin:-24px -24px 16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border-color); border-radius:20px 20px 0 0; }
         @media (max-width:768px){
-            .mis-card-title { top:-21px; margin:-24px -20px 14px; padding:12px 20px; }
+            .mis-card-title { top:-20px; margin:-24px -20px 14px; padding:12px 20px; }
             /* Tabs 50/50 en celular: Mis compromisos | Calendario */
             .tabs-bar { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:12px; }
             .tab-btn { width:100%; flex:1 1 50%; }
@@ -241,7 +245,7 @@
             <div class="tab-content active" id="tab-mis">
                 <div class="card mis-card">
                     <div class="card-title mis-card-title"><i data-lucide="clipboard-list"></i> Mis compromisos</div>
-                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Vence</th><th>Enviado</th><th>Estatus</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Vence</th><th>Enviado</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
                     <div class="grp-list" id="comp-grp"></div>
                 </div>
             </div>
@@ -489,13 +493,14 @@
         var tb=document.getElementById('comp-tbody');
         var grp=document.getElementById('comp-grp');
         if(!lista.length){
-            if(tb) tb.innerHTML='<tr><td colspan="7"><div class="empty-state"><i data-lucide="inbox"></i><div>No tienes compromisos.</div></div></td></tr>';
+            if(tb) tb.innerHTML='<tr><td colspan="6"><div class="empty-state"><i data-lucide="inbox"></i><div>No tienes compromisos.</div></div></td></tr>';
             if(grp) grp.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>No tienes compromisos.</div></div>';
             lucide.createIcons(); return;
         }
         tb.innerHTML=lista.map(function(c){
             var e=miEntrega(c); var s=miEstatus(c);
-            return '<tr class="row-click" onclick="abrirEnviar(\''+c.id+'\')"><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'<br><span style="color:var(--text-muted);font-size:11px">Evidencia: '+escapeHtml(evReqLabel(c))+'</span></td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+'<br><b style="color:var(--danger)">'+escapeHtml(c.horaTermino||'')+'</b></td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td style="max-width:240px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td>'+pctHtml(c)+'</td><td style="white-space:nowrap"><span class="row-hint"><i data-lucide="eye"></i> Ver detalle</span></td></tr>';
+            // el estatus se muestra una sola vez: debajo de Crítico/Normal (columna Vence)
+            return '<tr class="row-click" onclick="abrirEnviar(\''+c.id+'\')"><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'<br><span style="color:var(--text-muted);font-size:11px">Evidencia: '+escapeHtml(evReqLabel(c))+'</span></td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+'<br><b style="color:var(--danger)">'+escapeHtml(c.horaTermino||'')+'</b></td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:240px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td>'+pctHtml(c)+'</td><td style="white-space:nowrap"><span class="row-hint"><i data-lucide="eye"></i> Ver detalle</span></td></tr>';
         }).join('');
         if(grp) renderGrpLista(grp, lista);
         lucide.createIcons();

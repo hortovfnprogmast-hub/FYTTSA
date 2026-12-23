@@ -104,10 +104,11 @@
         .grp-item:hover { border-color:#c7cdd6; box-shadow:0 3px 10px rgba(15,23,42,.08); }
         .grp-item:active { transform:scale(.985); }
         .grp-item .gi-nivel { margin-top:-2px; }
-        /* Encabezado de fecha mejor separado del contenido */
-        .grp-head { position:sticky; top:0; z-index:5; margin-bottom:10px; }
-        .grp-head + .grp-item { margin-top:12px; }
+        /* Encabezados de fecha separados del contenido: aire antes de cada fecha
+           y tras cada grupo (todas las fechas, no solo las primeras). */
+        .grp-head { margin-bottom:10px; }
         .grp-item + .grp-item { margin-top:10px; }
+        .grp-item + .grp-head, .grp-head + .grp-item { margin-top:14px; }
         /* Estatus de la entrega debajo de Crítico/Normal: paleta gris/negro de la app */
         .badge-estatus { margin-top:5px; }
         .badge-estatus-pendiente { background:#f1f5f9; color:#334155; border:1px solid #e2e8f0; }
