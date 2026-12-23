@@ -27,9 +27,15 @@
         .nav-item { display:flex; align-items:center; gap:12px; padding:10px 15px; color:var(--text-main); text-decoration:none; font-size:14px; font-weight:500; border-radius:10px; margin-bottom:2px; transition:.2s; }
         .nav-item:hover { background:var(--bg-color); }
         .nav-item.active { background-color:#e8e8e8!important; color:#000!important; font-weight:700!important; border-left:4px solid #000!important; border-radius:8px!important; }
-        .content { flex:1; padding:30px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
-        @media (max-width:768px){ .content{padding:20px;} }
+        .content { flex:1; padding:0 30px 30px; overflow-y:auto; -webkit-overflow-scrolling:touch; }
+        /* Scroll horizontal del body bloqueado: solo .content es el área de scroll */
+        html, body { overflow-x:hidden; max-width:100%; }
+        @media (max-width:768px){ .content{ padding:0 20px 20px; } }
         .page-title { display:flex; align-items:center; gap:12px; font-size:22px; font-weight:800; color:var(--primary-blue); margin-bottom:8px; }
+        /* Aire superior de .content (sin padding-top, para que el título sticky
+           ancle exactamente en el tope): este espaciador da el margen equivalente. */
+        .ptop { height:30px; }
+        @media (max-width:768px){ .ptop { height:20px; } }
         .page-title i { width:28px; height:28px; }
         .page-subtitle { color:var(--text-muted); font-size:13px; margin-bottom:20px; }
         .kpi-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:16px; margin-bottom:20px; }
@@ -178,12 +184,13 @@
         .tab-content.active { display:block; }
         /* Título "Mis compromisos" fijo: la línea gris bajo el título queda anclada
            en el tope del área de scroll mientras el usuario recorre sus compromisos.
-           top:-30px compensa el padding superior de .content para que la línea
-           quede pegada al borde visible (en móvil el padding es 20px). */
+           top:0 (sin offsets negativos) para que el anclaje funcione igual en
+           Chrome, Firefox y Safari/iOS. En móvil .content no tiene padding-top,
+           así que la línea queda pegada al borde visible. */
         .mis-card { position:relative; }
-        .mis-card-title { position:sticky; top:-30px; z-index:6; margin:-24px -24px 16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border-color); border-radius:20px 20px 0 0; }
+        .mis-card-title { position:sticky; top:0; z-index:6; margin:-24px -24px 16px; padding:14px 24px; background:#fff; border-bottom:1px solid var(--border-color); border-radius:20px 20px 0 0; }
         @media (max-width:768px){
-            .mis-card-title { top:-20px; margin:-24px -20px 14px; padding:12px 20px; }
+            .mis-card-title { margin:-24px -20px 14px; padding:12px 20px; }
             /* Tabs 50/50 en celular: Mis compromisos | Calendario */
             .tabs-bar { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding-bottom:12px; }
             .tab-btn { width:100%; flex:1 1 50%; }
@@ -226,6 +233,7 @@
     <div class="main-layout">
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
+            <div class="ptop"></div>
             <div class="page-title"><i data-lucide="list-checks"></i> Mis Compromisos</div>
             <div class="page-subtitle">Tareas y entregables que tu coordinador te asignó. Sube tu evidencia antes de la hora límite; quedarán como <b>Enviado</b> hasta que el administrador los valide.</div>
 
@@ -245,7 +253,7 @@
             <div class="tab-content active" id="tab-mis">
                 <div class="card mis-card">
                     <div class="card-title mis-card-title"><i data-lucide="clipboard-list"></i> Mis compromisos</div>
-                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Vence</th><th>Enviado</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Estatus</th><th>Enviado</th><th>Observación</th><th>%</th><th>Acción</th></tr></thead><tbody id="comp-tbody"></tbody></table></div>
                     <div class="grp-list" id="comp-grp"></div>
                 </div>
             </div>
@@ -499,7 +507,7 @@
         }
         tb.innerHTML=lista.map(function(c){
             var e=miEntrega(c); var s=miEstatus(c);
-            // el estatus se muestra una sola vez: debajo de Crítico/Normal (columna Vence)
+            // el estatus se muestra una sola vez: debajo de Crítico/Normal (columna Estatus)
             return '<tr class="row-click" onclick="abrirEnviar(\''+c.id+'\')"><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'<br><span style="color:var(--text-muted);font-size:11px">Evidencia: '+escapeHtml(evReqLabel(c))+'</span></td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+'<br><b style="color:var(--danger)">'+escapeHtml(c.horaTermino||'')+'</b></td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:240px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td>'+pctHtml(c)+'</td><td style="white-space:nowrap"><span class="row-hint"><i data-lucide="eye"></i> Ver detalle</span></td></tr>';
         }).join('');
         if(grp) renderGrpLista(grp, lista);
