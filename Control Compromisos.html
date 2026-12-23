@@ -80,6 +80,26 @@
         .check-row label { display:flex; align-items:center; gap:6px; font-size:13px; font-weight:600; color:var(--text-main); text-transform:none; letter-spacing:0; cursor:pointer; }
         table { width:100%; border-collapse:collapse; font-size:13px; }
         .table-wrap { overflow-x:auto; }
+        /* ===== Lista agrupada por fecha (celular ≤768px) =====
+           La tabla sigue intacta en escritorio; en celular se oculta y en su
+           lugar se muestra esta lista estilo app móvil (secciones por fecha). */
+        .grp-list { display:none; }
+        .grp-head { display:flex; align-items:center; gap:8px; padding:10px 14px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:10px; font-size:12px; font-weight:800; color:var(--text-muted); text-transform:uppercase; letter-spacing:.4px; margin:0; }
+        .grp-head .grp-count { margin-left:auto; background:#fff; border:1px solid var(--border-color); border-radius:10px; padding:1px 8px; font-size:11px; color:var(--text-main); }
+        .grp-head.hoy { color:var(--danger); background:#fef2f2; border-color:#fecaca; }
+        .grp-head.hoy .grp-count { border-color:#fecaca; }
+        .grp-item { background:#fff; border:1px solid var(--border-color); border-radius:12px; padding:12px 14px; display:flex; flex-direction:column; gap:8px; }
+        .grp-item .gi-top { display:flex; align-items:flex-start; gap:10px; }
+        .grp-item .gi-desc { font-weight:800; font-size:14px; color:var(--text-main); flex:1; min-width:0; word-break:break-word; }
+        .grp-item .gi-meta { font-size:11px; color:var(--text-muted); font-weight:600; display:flex; flex-wrap:wrap; gap:4px 10px; align-items:center; }
+        .grp-item .gi-meta b { color:var(--danger); font-weight:800; }
+        .grp-item .gi-obs { font-size:12px; color:var(--text-muted); background:var(--bg-color); border-radius:8px; padding:6px 10px; }
+        .grp-item .gi-pct { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; }
+        .grp-item .gi-acc { display:flex; gap:8px; flex-wrap:wrap; }
+        @media (max-width:768px){
+            #tab-entregas .table-wrap, #tab-aceptado .table-wrap, #tab-rechazado .table-wrap { display:none; }
+            #tab-entregas .grp-list, #tab-aceptado .grp-list, #tab-rechazado .grp-list { display:block; }
+        }
         th,td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border-color); vertical-align:top; }
         th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:11px; white-space:nowrap; }
         tr:hover td { background:#fafbfc; }
@@ -203,6 +223,7 @@
                         <button class="btn btn-secondary" onclick="limpiarFiltros()"><i data-lucide="x"></i> Limpiar</button>
                     </div>
                     <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Evidencia</th><th>Enviado</th><th>Estatus</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-todos"></tbody></table></div>
+                    <div class="grp-list" id="grp-todos"></div>
                 </div>
             </div>
 
@@ -210,6 +231,7 @@
                 <div class="card">
                     <div class="card-title"><i data-lucide="check-circle-2"></i> Compromisos aceptados</div>
                     <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Validado</th><th>%</th><th>Acción</th></tr></thead><tbody id="tbody-aceptado"></tbody></table></div>
+                    <div class="grp-list" id="grp-aceptado"></div>
                 </div>
             </div>
 
@@ -218,6 +240,7 @@
                     <div class="card-title"><i data-lucide="x-circle"></i> Compromisos rechazados</div>
                     <div class="card-note">Observación del administrador sobre por qué no se validó.</div>
                     <div class="table-wrap"><table><thead><tr><th>Compromiso</th><th>Colaborador</th><th>Vence</th><th>Enviado</th><th>Observación</th><th>Acción</th></tr></thead><tbody id="tbody-rechazado"></tbody></table></div>
+                    <div class="grp-list" id="grp-rechazado"></div>
                 </div>
             </div>
 
@@ -274,6 +297,7 @@
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js"></script>
 
     <script>
     // ============ Bloque de sync FYTTSA (Firestore compartido) ============
@@ -462,19 +486,30 @@
     function limpiarFiltros(){ var e=document.getElementById('fil-est'); if(e)e.value=''; var o=document.getElementById('fil-obra'); if(o)o.value=''; var u=document.getElementById('fil-user'); if(u)u.value=''; var m=document.getElementById('fil-mes'); if(m)m.value=String(new Date().getMonth()+1).padStart(2,'0'); popularAnios(); renderTodos(); }
     function renderTodos(){
         var tb=document.getElementById('tbody-todos');
+        var grp=document.getElementById('grp-todos');
         var rows=rowsFiltrados();
-        if(!rows.length){ tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div></td></tr>'; lucide.createIcons(); return; }
+        if(!rows.length){
+            if(tb) tb.innerHTML='<tr><td colspan="8"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div></td></tr>';
+            if(grp) grp.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos con estos filtros.</div></div>';
+            lucide.createIcons(); return;
+        }
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
             return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+badge(s)+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
         }).join('');
+        if(grp) renderGrpLista(grp, rows, 'todos');
         lucide.createIcons();
     }
     function renderFiltro(estatus){
         var tb=document.getElementById('tbody-'+estatus);
+        var grp=document.getElementById('grp-'+estatus);
         var rows=flatten().filter(function(r){ return estatusEntrega(r.c,r.uid)===estatus; }).sort(function(a,b){ var ae=(a.c.entregas||{})[a.uid]||{},be=(b.c.entregas||{})[b.uid]||{}; return (be.validadoEn||be.enviadoEn||'').localeCompare(ae.validadoEn||ae.enviadoEn||''); });
-        if(!rows.length){ tb.innerHTML='<tr><td colspan="'+(estatus==='aceptado'?7:6)+'"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos en este estatus.</div></div></td></tr>'; lucide.createIcons(); return; }
+        if(!rows.length){
+            if(tb) tb.innerHTML='<tr><td colspan="'+(estatus==='aceptado'?7:6)+'"><div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos en este estatus.</div></div></td></tr>';
+            if(grp) grp.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>No hay compromisos en este estatus.</div></div>';
+            lucide.createIcons(); return;
+        }
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, e=entregaDe(c,uid);
             if(estatus==='aceptado'){
@@ -482,7 +517,44 @@
             }
             return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b></td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td>'+(e?fmtFechaHora(e.enviadoEn):'—')+'</td><td style="max-width:320px;white-space:normal">'+escapeHtml(e&&e.observacion||'')+'</td><td><button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Revisar</button></td></tr>';
         }).join('');
+        if(grp) renderGrpLista(grp, rows, estatus);
         lucide.createIcons();
+    }
+    // ===== Lista agrupada por fecha (solo celular ≤768px; misma data que la tabla) =====
+    function renderGrpLista(grp, rows, modo){
+        var hoy=new Date(); var ds=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+        var grupos={}; var orden=[];
+        rows.forEach(function(r){
+            var f=(r.c.fechaTermino)||'—';
+            if(!grupos[f]){ grupos[f]=[]; orden.push(f); }
+            grupos[f].push(r);
+        });
+        grp.innerHTML=orden.map(function(f){
+            var esHoy=(f===ds);
+            var items=grupos[f].map(function(r){
+                var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
+                var acc;
+                if(modo==='todos'){
+                    acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':(s==='aceptado'||s==='rechazado')?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px;font-weight:600">Esperando envío</span>';
+                } else {
+                    acc='<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> '+(modo==='rechazado'?'Revisar':'Ver')+'</button>';
+                }
+                var extra='';
+                if(modo==='todos') extra='<span>Evidencia: '+escapeHtml(evLabel(c))+'</span><span>Estatus:</span>';
+                var pct=(modo==='rechazado')?'':(pctHtml(c,uid)!=='—'?'<div class="gi-pct">'+pctHtml(c,uid)+'</div>':'');
+                var obs=(e&&e.observacion&&modo==='rechazado')?'<div class="gi-obs">Obs.: '+escapeHtml(e.observacion)+'</div>':'';
+                var validado=(modo==='aceptado'&&e&&e.validadoEn)?'<span>Validado: '+fmtFechaHora(e.validadoEn)+'</span>':'';
+                return '<div class="grp-item">'
+                    +'<div class="gi-top"><div class="gi-desc">'+escapeHtml(c.descripcion)+'</div>'+nivelBadge(c)+'</div>'
+                    +'<div class="gi-meta">'+escapeHtml(nombreUsuario(uid))+(c.obra?'<span>'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<span>Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+extra+'<span>Enviado: '+((e&&e.enviadoEn)?fmtFechaHora(e.enviadoEn):'—')+'</span>'+validado+'<span><b>'+escapeHtml(c.horaTermino||'')+'</b></span></div>'
+                    + badge(s)
+                    + obs
+                    + pct
+                    +'<div class="gi-acc">'+acc+'</div>'
+                    +'</div>';
+            }).join('');
+            return '<div class="grp-head'+(esHoy?' hoy':'')+'"><i data-lucide="calendar-day"></i><span>'+(esHoy?'Hoy · ':'')+fmtFecha(f)+'</span><span class="grp-count">'+grupos[f].length+'</span></div>'+items;
+        }).join('');
     }
 
     function renderAll(){ popularAnios(); populateFilterOptions(); renderKPIs(); renderTodos(); renderFiltro('aceptado'); renderFiltro('rechazado'); if(TAB==='calendario') renderCalendario(); revisarAlertasVencimiento(); }
@@ -602,6 +674,113 @@
     function alertaClick(){ if(_alertaCid&&_alertaUid) abrirValidar(_alertaCid,_alertaUid); }
     setInterval(revisarAlertasVencimiento, 15000);
 
+    // ============ Notificaciones nativas del celular (como WhatsApp) ============
+    // Requiere permiso del usuario + un Service Worker (sw-notificaciones.js).
+    // En Android/Chrome la notificación aparece FUERA de la app (pantalla de inicio/bloqueo)
+    // mientras la app esté abierta en segundo plano (o con pantalla bloqueada).
+    var NOTIF={ sw:null, listo:false };
+    function initNotificaciones(){
+        if(!('serviceWorker' in navigator)||!('Notification' in window)){ return; }
+        if(Notification.permission==='granted'){ registrarSW(); return; }
+        if(Notification.permission==='default'){
+            // pedimos permiso con un toque (no en automático: el navegador lo bloquea en carga)
+            var btn=document.createElement('button');
+            btn.className='btn btn-secondary';
+            btn.style.cssText='margin:10px 0;padding:8px 14px;font-size:13px';
+            btn.innerHTML='<i data-lucide="bell-ring"></i> Activar notificaciones en mi celular';
+            btn.onclick=function(){
+                Notification.requestPermission().then(function(p){
+                    if(p==='granted'){ showToast('Notificaciones activadas'); registrarSW(); }
+                    else showToast('Permiso de notificaciones no concedido');
+                    btn.remove(); lucide.createIcons();
+                });
+            };
+            var host=document.querySelector('.page-subtitle');
+            if(host) host.insertAdjacentElement('afterend', btn); else document.body.appendChild(btn);
+            lucide.createIcons();
+        }
+    }
+    function registrarSW(){
+        navigator.serviceWorker.register('sw-notificaciones.js').then(function(reg){
+            // Android/Chrome: usa el SW para que la notificación pueda aparecer fuera de la app
+            NOTIF.sw=reg; NOTIF.listo=true;
+            registrarTokenFCM(reg); // ← para recibir push aunque cierren la app por completo
+        }).catch(function(e){ console.warn('SW', e); });
+    }
+    function notificarCompromiso(title, body, cid, uid){
+        if(typeof Notification==='undefined'||Notification.permission!=='granted') return;
+        try{
+            if(NOTIF.sw && NOTIF.sw.showNotification){
+                NOTIF.sw.showNotification(title, {
+                    body:body, icon:'https://i.ibb.co/x8Bw8KR8/MARFIL-1.jpg', badge:'https://i.ibb.co/x8Bw8KR8/MARFIL-1.jpg',
+                    tag:'fyttsa-'+cid, renotify:true, requireInteraction:true,
+                    vibrate:[200,100,200], silent:false,
+                    data:{ cid:cid, uid:uid, pag:'Control Compromisos.html' }
+                });
+            } else {
+                var n=new Notification(title, { body:body, icon:'https://i.ibb.co/x8Bw8KR8/MARFIL-1.jpg', tag:'fyttsa-'+cid, renotify:true });
+                n.onclick=function(){ window.focus(); if(cid&&uid) abrirValidar(cid,uid); n.close(); };
+            }
+        }catch(e){ console.warn('notif', e); }
+    }
+    // UMBRALES: aviso a los 30, 15 y 5 minutos antes; y "venció" (m>-30) una vez por compromiso.
+    // Si la app se abre cuando ya quedan menos minutos, dispara el umbral más urgente ya cruzado.
+    var _notifEnviadas={};
+    function revisarNotificarVencimiento(){
+        if(typeof Notification==='undefined'||Notification.permission!=='granted') return;
+        var hoy=new Date(); var ds=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+        flatten().forEach(function(r){
+            if(r.c.fechaTermino!==ds) return;
+            if(estatusEntrega(r.c,r.uid)!=='pendiente') return;
+            var m=minutosParaVencer(r.c); if(m==null) return;
+            var cruzados=[30,15,5].filter(function(u){ return m<=u; });
+            if(m<=0 && m>-30) cruzados.push(0); // venció hace menos de 30 min
+            if(!cruzados.length) return;
+            var urgente=cruzados[cruzados.length-1]; // el umbral más urgente ya cruzado
+            // los umbrales menos urgentes ya pasaron: marcarlos para no avisar dos veces
+            cruzados.forEach(function(u){ if(u>urgente) _notifEnviadas[r.c.id+':'+u+':'+r.uid]=1; });
+            var key=r.c.id+':'+urgente+':'+r.uid;
+            if(_notifEnviadas[key]) return;
+            _notifEnviadas[key]=1;
+            var dentro=(m>0)?('Vence en '+m+' minuto'+(m===1?'':'s')+'.'):(m===0?'¡Vence ahora mismo!':'Venció hace '+(-m)+' minuto'+((-m)===1?'':'s')+'.');
+            var extra=(r.c.obra?(' · '+r.c.obra):'')+' · Colaborador: '+nombreUsuario(r.uid);
+            notificarCompromiso('FYTTSA · Compromiso pendiente', r.c.descripcion.slice(0,90)+extra+' — '+dentro, r.c.id, r.uid);
+        });
+    }
+    setInterval(revisarNotificarVencimiento, 20000);
+    // Al hacer clic en la notificación (Service Worker) → saltar al compromiso
+    navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function(ev){
+        if(ev.data && ev.data.abrirCompromiso){ abrirValidar(ev.data.abrirCompromiso, ev.data.abrirUid); }
+    });
+
+    // ============ Push aunque cierren la app (FCM + Cloud Function) ============
+    // Registra el token FCM del celular en Firestore (usuarios/{uid}/fcm_tokens) para
+    // que el servidor pueda avisar los vencimientos aunque la app esté cerrada.
+    // IMPORTANTE: reemplaza esta clave por la PÚBLICA del par generado en
+    // Firebase Console › Configuración del proyecto › Cloud Messaging › Web Push.
+    // (La privada la firma el servidor de FCM; no se escribe en el código.)
+    var FCM_VAPID_PUBLIC='BKFzOTTrupjPuVvGXZwCSj5vq_ZCkBuSlG81EPCxsvDJ-IM9W3Q8IfI3jyFPtNE5UeNX4K08KedMfBl9rBeuWMI';
+    function registrarTokenFCM(swReg){
+        var uid=fyttsa_getUserId();
+        if(!window.firebase||!firebase.messaging||!uid) return;
+        try{
+            var msg=firebase.messaging();
+            msg.useServiceWorker(swReg);
+            if(msg.usePublicVapidKey) msg.usePublicVapidKey(FCM_VAPID_PUBLIC); // compat 8.x
+            msg.getToken().then(function(token){
+                if(!token) return;
+                // guardar token del dispositivo en Firestore, junto al usuario
+                if(_fyttsaFirebaseReady||_fyttsaInitFirebase()){
+                    _fyttsaDb.collection('usuarios').doc(uid).collection('fcm_tokens').doc(token).set({
+                        token:token, plataforma:navigator.userAgent.slice(0,120), actualizadoEn:new Date().toISOString()
+                    }).catch(function(e){ console.warn('FCM save', e); });
+                }
+                // refrescar token si el navegador lo rota
+                msg.onTokenRefresh(function(){ registrarTokenFCM(swReg); });
+            }).catch(function(e){ console.warn('FCM token', e); });
+        }catch(e){ console.warn('FCM', e); }
+    }
+
     // ============ Tabs ============
     function switchTab(t){
         TAB=t;
@@ -686,6 +865,7 @@
             var link=document.getElementById('link-control-compromisos'); if(link) link.classList.add('active');
         }).catch(function(e){ console.error(e); });
         var t=document.getElementById('toggle-menu'); if(t) t.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
+        initNotificaciones(); // botón para activar notificaciones nativas (una sola vez)
         // Mes actual por defecto; al entrar al módulo se abre la ventana de nuevo compromiso.
         document.getElementById('fil-mes').value=String(new Date().getMonth()+1).padStart(2,'0');
         popularAnios();
