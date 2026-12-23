@@ -109,6 +109,16 @@
         .grp-head { margin-bottom:10px; }
         .grp-item + .grp-item { margin-top:10px; }
         .grp-item + .grp-head, .grp-head + .grp-item { margin-top:14px; }
+        /* Fecha fija bajo el título durante el scroll: el encabezado de cada
+           grupo se ancla justo debajo de la línea gris del título "Mis
+           compromisos" y ahí se queda hasta que la siguiente fecha lo empuja
+           (efecto "secciones apiladas" de las apps de teléfono). Fecha en texto
+           negro, sin el fondo ni el borde grises que tenía. Solo en celular. */
+        @media (max-width:768px){
+            .grp-list .grp-head { position:sticky; top:52px; z-index:5; background:#fff; border:none; border-radius:0; padding:6px 4px; color:#000; font-size:13px; }
+            .grp-list .grp-head.hoy { color:var(--danger); background:#fff; }
+            .grp-list .grp-head .grp-count { background:#fff; border:none; color:var(--text-muted); }
+        }
         /* Fila de tabla clicable en escritorio */
         tr.row-click { cursor:pointer; }
         tr.row-click:hover td { background:#f1f5f9; }
