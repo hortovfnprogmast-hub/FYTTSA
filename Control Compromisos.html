@@ -61,6 +61,9 @@
         .btn:hover { opacity:.9; }
         .btn-secondary { background:#fff; color:var(--text-main); border:1px solid var(--border-color); }
         .btn-success { background:var(--success); }
+        /* Botones de acción de la app: negro con letras blancas (paleta FYTTSA) */
+        .btn-enviar { background:#000; color:#fff; border:1px solid #000; }
+        .btn-enviar:hover { background:#111; opacity:1; }
         .btn-warning { background:var(--warning); }
         .btn-danger { background:var(--danger); }
         .btn-mini { display:inline-flex; align-items:center; gap:4px; padding:5px 9px; border-radius:8px; font-size:11px; font-weight:600; cursor:pointer; border:1px solid var(--border-color); background:#fff; color:var(--text-main); font-family:inherit; }
@@ -96,6 +99,21 @@
         .grp-item .gi-obs { font-size:12px; color:var(--text-muted); background:var(--bg-color); border-radius:8px; padding:6px 10px; }
         .grp-item .gi-pct { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; }
         .grp-item .gi-acc { display:flex; gap:8px; flex-wrap:wrap; }
+        /* Tarjeta clicable completa (el tap abre el detalle) */
+        .grp-item { cursor:pointer; transition:transform .12s, box-shadow .12s; }
+        .grp-item:hover { border-color:#c7cdd6; box-shadow:0 3px 10px rgba(15,23,42,.08); }
+        .grp-item:active { transform:scale(.985); }
+        .grp-item .gi-nivel { margin-top:-2px; }
+        /* Encabezado de fecha mejor separado del contenido */
+        .grp-head { position:sticky; top:0; z-index:5; margin-bottom:10px; }
+        .grp-head + .grp-item { margin-top:12px; }
+        .grp-item + .grp-item { margin-top:10px; }
+        /* Estatus de la entrega debajo de Crítico/Normal: paleta gris/negro de la app */
+        .badge-estatus { margin-top:5px; }
+        .badge-estatus-pendiente { background:#f1f5f9; color:#334155; border:1px solid #e2e8f0; }
+        .badge-estatus-enviado { background:#111827; color:#fff; }
+        .badge-estatus-aceptado { background:#000; color:#fff; border:1px solid #000; }
+        .badge-estatus-rechazado { background:#fff; color:#000; border:1.5px solid #000; }
         @media (max-width:768px){
             #tab-entregas .table-wrap, #tab-aceptado .table-wrap, #tab-rechazado .table-wrap { display:none; }
             #tab-entregas .grp-list, #tab-aceptado .grp-list, #tab-rechazado .grp-list { display:block; }
@@ -272,7 +290,7 @@
             <div class="form-grid">
                 <div class="form-group full"><label>Responsable (autoasignado)</label><div style="font-weight:700;font-size:14px;padding:6px 0" id="f-yo">—</div></div>
                 <div class="form-group full"><label>Descripción del compromiso *</label><textarea class="form-textarea" id="f-desc" placeholder="Ej. Evidencia fotográfica del avance de loseta en planta baja"></textarea></div>
-                <div class="form-group full"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin"></div>
+                <div class="form-group full"><label>Fecha de término *</label><input type="date" class="form-input" id="f-fin" min=""></div>
                 <div class="form-group full"><label>Hora límite de término *</label><input type="time" class="form-input" id="f-hora" value="18:00"></div>
                 <div class="form-group full"><label>Estatus del compromiso *</label><select class="form-select" id="f-nivel"><option value="normal">Normal</option><option value="critico">Crítico</option></select></div>
                 <div class="form-group full"><label>Obra (opcional)</label><input type="text" class="form-input" id="f-obra" list="dl-obras" placeholder="Escribe o elige una obra"></div>
@@ -421,7 +439,8 @@
         var now=new Date();
         var today=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0');
         var hora=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
-        var fin=document.getElementById('f-fin'); if(fin) fin.value=today;
+        // No se permiten compromisos con fecha de término anterior al día en curso.
+        var fin=document.getElementById('f-fin'); if(fin){ fin.value=today; fin.min=today; }
         var h=document.getElementById('f-hora'); if(h) h.value=hora;
     }
 
@@ -438,6 +457,8 @@
 
     // ============ Tablas ============
     function badge(s){ return s==='aceptado'?'<span class="badge badge-success">Aceptado</span>':s==='rechazado'?'<span class="badge badge-danger">Rechazado</span>':s==='enviado'?'<span class="badge badge-warning">Enviado</span>':'<span class="badge badge-muted">Pendiente</span>'; }
+    // estatus de la entrega debajo del nivel Crítico/Normal
+    function estatusBajoBadge(s){ return '<span class="badge badge-estatus badge-estatus-'+(s||'pendiente')+'">'+(s==='aceptado'?'Aceptado':s==='rechazado'?'Rechazado':s==='enviado'?'Enviado':'Pendiente')+'</span>'; }
     function nivelBadge(c){ return (c.nivel==='critico')?'<span class="badge badge-danger">Crítico</span>':'<span class="badge badge-info">Normal</span>'; }
     function pctHtml(c,uid){ var e=entregaDe(c,uid); if(!e||e.estatus!=='aceptado'||e.pctCumplimiento==null) return '—'; var p=+e.pctCumplimiento; return '<span class="pct-bar"><span class="pct-fill" style="width:'+p+'%"></span></span>'+p+'%'; }
     function evThumbs(e){ if(!e||!e.archivos||!e.archivos.length)return '<span style="color:var(--text-muted)">—</span>'; return '<div class="ev-thumbs">'+e.archivos.map(function(a){ if(a.mime&&a.mime.indexOf('image')===0){ return '<img class="ev-img" src="'+a.dataUrl+'" title="'+escapeHtml(a.nombre)+'">'; } return '<a href="'+(a.dataUrl||'#')+'" download="'+escapeHtml(a.nombre)+'" class="btn-mini"><i data-lucide="file"></i> '+escapeHtml(a.nombre)+'</a>'; }).join('')+'</div>'; }
@@ -533,24 +554,17 @@
             var esHoy=(f===ds);
             var items=grupos[f].map(function(r){
                 var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
-                var acc;
-                if(modo==='todos'){
-                    acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':(s==='aceptado'||s==='rechazado')?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px;font-weight:600">Esperando envío</span>';
-                } else {
-                    acc='<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> '+(modo==='rechazado'?'Revisar':'Ver')+'</button>';
-                }
-                var extra='';
-                if(modo==='todos') extra='<span>Evidencia: '+escapeHtml(evLabel(c))+'</span><span>Estatus:</span>';
+                // toda la tarjeta abre el detalle del compromiso (ya no hay botones sueltos)
+                var extra=(modo==='todos')?'<span>Evidencia: '+escapeHtml(evLabel(c))+'</span>':'';
                 var pct=(modo==='rechazado')?'':(pctHtml(c,uid)!=='—'?'<div class="gi-pct">'+pctHtml(c,uid)+'</div>':'');
                 var obs=(e&&e.observacion&&modo==='rechazado')?'<div class="gi-obs">Obs.: '+escapeHtml(e.observacion)+'</div>':'';
                 var validado=(modo==='aceptado'&&e&&e.validadoEn)?'<span>Validado: '+fmtFechaHora(e.validadoEn)+'</span>':'';
-                return '<div class="grp-item">'
+                return '<div class="grp-item" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')">'
                     +'<div class="gi-top"><div class="gi-desc">'+escapeHtml(c.descripcion)+'</div>'+nivelBadge(c)+'</div>'
-                    +'<div class="gi-meta">'+escapeHtml(nombreUsuario(uid))+(c.obra?'<span>'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<span>Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+extra+'<span>Enviado: '+((e&&e.enviadoEn)?fmtFechaHora(e.enviadoEn):'—')+'</span>'+validado+'<span><b>'+escapeHtml(c.horaTermino||'')+'</b></span></div>'
-                    + badge(s)
+                    +'<div class="gi-nivel">'+estatusBajoBadge(s)+'</div>'
+                    +'<div class="gi-meta">'+escapeHtml(nombreUsuario(uid))+(c.obra?'<span>'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<span>Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+extra+'<span>Enviado: '+((e&&e.enviadoEn)?fmtFechaHora(e.enviadoEn):'—')+'</span>'+validado+'<span>Vence: <b>'+escapeHtml(c.horaTermino||'—')+'</b></span></div>'
                     + obs
                     + pct
-                    +'<div class="gi-acc">'+acc+'</div>'
                     +'</div>';
             }).join('');
             return '<div class="grp-head'+(esHoy?' hoy':'')+'"><i data-lucide="calendar-day"></i><span>'+(esHoy?'Hoy · ':'')+fmtFecha(f)+'</span><span class="grp-count">'+grupos[f].length+'</span></div>'+items;
@@ -612,7 +626,7 @@
             '<div class="modal-actions">'+
               '<button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cerrar</button>'+
               (s==='enviado'||s==='aceptado'||s==='rechazado'?'<button class="btn btn-danger" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'rechazado\')"><i data-lucide="x-circle"></i> No valida</button>':'')+
-              '<button class="btn btn-success" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'aceptado\')"><i data-lucide="check"></i> Aceptar y validar</button>'+
+              '<button class="btn btn-enviar" onclick="validar(\''+c.id+'\',\''+escapeHtml(uid)+'\',\'aceptado\')"><i data-lucide="check"></i> Aceptar y validar</button>'+
             '</div></div>';
         ov.style.display='flex';
         var sl=document.getElementById('v-pct'); if(sl){ sl.style.setProperty('--pct', sl.value+'%'); }
