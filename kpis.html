@@ -65,17 +65,29 @@
         .worker-avg-val { font-size:30px; font-weight:800; }
 
         /* Banner de semana navegable con scroll (rueda / deslizar / ▲▼) */
-        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:8px 12px; position:sticky; top:0; z-index:20; }
-        .wb-txt { display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; min-width:0; }
-        .wb-week { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; font-weight:800; font-size:14px; color:var(--text-main); }
+        .week-banner { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:8px 12px; position:sticky; top:0; z-index:20; }
+        .wb-week { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:flex-start; font-weight:800; font-size:14px; color:var(--text-main); flex:1; min-width:0; }
         .wb-week i { width:16px; height:16px; color:var(--text-muted); flex-shrink:0; }
         .wb-chip { background:var(--success); color:#fff; border-radius:8px; padding:2px 8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
-        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; color:var(--text-main); cursor:pointer; font-family:inherit; }
-        .wb-hoy-btn:hover { border-color:var(--primary-blue); background:#fff; }
-        .wb-hoy-btn i { width:13px; height:13px; color:var(--primary-blue); }
-        .wb-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); }
-        .wb-btn:hover { border-color:var(--primary-blue); background:#fff; }
-        .wb-btn i { width:15px; height:15px; }
+        .wb-side { display:flex; align-items:center; gap:6px; flex-shrink:0; }
+        .wb-btn { background:#000; border:1px solid #000; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; }
+        .wb-btn:hover { background:#222; border-color:#222; }
+        .wb-btn i { width:17px; height:17px; color:#fff; }
+        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:#000; border:1px solid #000; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:700; color:#fff; cursor:pointer; font-family:inherit; white-space:nowrap; }
+        .wb-hoy-btn:hover { background:#222; border-color:#222; }
+        .wb-hoy-btn i { width:13px; height:13px; color:#fff; }
+        /* Móvil: todo el banner en UN solo renglón (etiqueta corta, sin chip, botones compactos) */
+        @media (max-width:640px){
+            .week-banner { flex-wrap:nowrap; gap:6px; padding:6px 8px; }
+            .wb-week { font-size:12.5px; gap:5px; }
+            .wb-week i { display:none; }
+            .wb-chip { display:none !important; }
+            .wb-side { gap:5px; }
+            .wb-btn { width:30px; height:30px; border-radius:7px; }
+            .wb-btn i { width:15px; height:15px; }
+            .wb-hoy-btn { padding:6px 9px; font-size:11px; border-radius:7px; }
+            .wb-hoy-btn i { display:none; }
+        }
         .wb-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); font-weight:600; margin:6px 2px 2px; }
         .wb-hint i { width:13px; height:13px; }
         /* Botón subir evidencia por día (junto al porcentaje) */
@@ -104,7 +116,10 @@
         .pct-fill { height:100%; background:var(--success); }
         .ev-dot { display:inline-flex; align-items:center; justify-content:center; width:10px; height:10px; border-radius:50%; background:var(--success); margin-top:4px; }
         .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
-        .kpi-sub { display:inline-block; font-size:9.5px; color:var(--text-muted); line-height:1.25; max-width:200px; white-space:normal; }
+        .kpi-sub { display:inline-block; font-size:19px; color:var(--text-muted); line-height:1.3; max-width:240px; white-space:normal; }
+        /* Día no evaluable: círculo negro con palomita blanca (estilo "swoosh") */
+        .no-eval { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#000; }
+        .no-eval .nike-check { width:16px; height:16px; display:block; }
     </style>
 </head>
 <body>
@@ -127,12 +142,12 @@
             <div class="page-subtitle">Tu evaluación por semana: el porcentaje que coloca el administrador cada día y, junto al porcentaje, el botón para subir tu evidencia antes del corte de envío. Cambia de semana con el scroll (arriba o abajo).</div>
 
             <div class="week-banner" id="week-banner">
-                <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-left"></i></button>
-                <div class="wb-txt">
-                    <div class="wb-week"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                <div class="wb-week"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                <div class="wb-side">
+                    <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-left"></i></button>
                     <button class="wb-hoy-btn" onclick="irSemanaActual()" title="Regresar a la semana en curso"><i data-lucide="calendar-check"></i> Semana actual</button>
+                    <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-right"></i></button>
                 </div>
-                <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-right"></i></button>
             </div>
             <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza o usa las flechas ◀ ▶ para cambiar de semana</div>
 
@@ -254,9 +269,13 @@
 
     // ============ Navegación de semana: scroll arriba/abajo + botones ▲▼ ============
     function renderWeekLabel(){
-        var el=document.getElementById('ws-label'); if(el) el.textContent='Semana del '+weekRangeStr();
+        var el=document.getElementById('ws-label'); if(el){
+            // en celular el rango va compacto ("21–27 dic 2026") para que el banner quede en un solo renglón
+            el.textContent = (window.innerWidth<=640) ? weekRangeStrCorta() : 'Semana del '+weekRangeStr();
+        }
         var chip=document.getElementById('wb-chip'); if(chip){ chip.style.display=(MONDAY.getTime()===currentMonday().getTime())?'':'none'; }
     }
+    function weekRangeStrCorta(){ var d=weekDates(); if(!d.length)return ''; return d[0].getDate()+'–'+d[6].getDate()+' '+MESES_C[d[6].getMonth()]+' '+d[6].getFullYear(); }
     function prevWeek(){ if(!canPrev()){ showToast('Llegaste al inicio del rango (dic 2026)'); return; } MONDAY.setDate(MONDAY.getDate()-7); renderAll(); }
     function nextWeek(){ if(!canNext()){ showToast('Llegaste al final del rango (dic 2027)'); return; } MONDAY.setDate(MONDAY.getDate()+7); renderAll(); }
     function irSemanaActual(){ MONDAY=currentMonday(); renderAll(); showToast('Regresaste a la semana en curso: '+weekRangeStr()); }
@@ -349,8 +368,19 @@
         var d=weekDates(); var today=todayYmd();
         thead.innerHTML='<tr><th class="kpi-col">KPI</th>'+d.map(function(dt,di){ return '<th class="day">'+DOWS[di]+'<br><span style="font-size:10px;color:var(--text-muted);text-transform:none">'+dt.getDate()+' '+MESES_C[dt.getMonth()]+'</span></th>'; }).join('')+'<th class="day">Semana %</th></tr>';
         tbody.innerHTML=WORKER_DOC.indicators.map(function(ind){
-            var cells=d.map(function(dt){ var f=ymd(dt); var s=scoreOf(f,ind.id); var ev=(WORKER_DOC.evidencias&&WORKER_DOC.evidencias[f]&&WORKER_DOC.evidencias[f][ind.id]);
+            // El trabajador solo ve "—" y puede subir evidencia en los días que pide el KPI:
+            //  · corte 'todos'  → todos los días
+            //  · corte 'semana' → el día de la semana elegido
+            //  · corte 'dia'    → ese día específico; los demás muestran la palomita blanca
+            //    sobre círculo negro (ese día no se evalúa)
+            var diaCorte=(ind.corte==='dia'||ind.corte==='semana')? (ind.diaSemana==null?null:+ind.diaSemana) : null;
+            var cells=d.map(function(dt,di){ var f=ymd(dt); var s=scoreOf(f,ind.id); var ev=(WORKER_DOC.evidencias&&WORKER_DOC.evidencias[f]&&WORKER_DOC.evidencias[f][ind.id]);
                 var locked=corteVencido(ind,f);
+                if(diaCorte!=null && di!==diaCorte){
+                    return '<td class="day" style="background:#f6f8f9">'
+                        +'<span class="no-eval" title="'+escapeHtml(corteStrCorto(ind))+' — este día no se evalúa"><svg class="nike-check" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
+                        +'</td>';
+                }
                 return '<td class="day" style="'+(f===today?'background:#fafbfc;':'')+'">'
                     +'<span class="sc" style="color:'+colorPct(s)+'">'+(s==null?'—':s)+'</span>'
                     +'<div class="day-actions">'
