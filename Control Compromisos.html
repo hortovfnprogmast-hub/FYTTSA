@@ -541,6 +541,7 @@
         tb.innerHTML=rows.map(function(r){
             var c=r.c, uid=r.uid, s=estatusEntrega(c,uid), e=entregaDe(c,uid);
             var acc=s==='enviado'?'<button class="btn-mini ok" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="check"></i> Validar</button>':s==='aceptado'||s==='rechazado'?'<button class="btn-mini" onclick="abrirValidar(\''+c.id+'\',\''+escapeHtml(uid)+'\')"><i data-lucide="eye"></i> Ver</button>':'<span style="color:var(--text-muted);font-size:11px">Esperando envío</span>';
+            acc+=' <button class="btn-mini" onclick="event.stopPropagation();abrirEditarCompromiso(\''+c.id+'\')" title="Editar compromiso"><i data-lucide="pencil"></i> Editar</button>';
             return '<tr><td><b>'+escapeHtml(c.descripcion)+'</b>'+(c.obra?'<br><span style="color:var(--text-muted);font-size:11px">'+escapeHtml(c.obra)+'</span>':'')+(c.pidioQuien?'<br><span style="color:var(--text-muted);font-size:11px">Solicitado por: '+escapeHtml(nombreUsuario(c.pidioQuien))+'</span>':'')+'</td><td>'+escapeHtml(nombreUsuario(uid))+'</td><td>'+nivelBadge(c)+estatusBajoBadge(s)+'<br>'+fmtFecha(c.fechaTermino)+' '+escapeHtml(c.horaTermino||'')+'</td><td style="font-size:11px">'+escapeHtml(evLabel(c))+'</td><td>'+(e&&e.enviadoEn?fmtFechaHora(e.enviadoEn):'—')+'</td><td>'+pctHtml(c,uid)+'</td><td style="white-space:nowrap">'+acc+'</td></tr>';
         }).join('');
         if(grp) renderGrpLista(grp, rows, 'todos');
@@ -669,6 +670,74 @@
         showToast(accion==='aceptado'?'Compromiso validado y aceptado':'Compromiso no validado (rechazado)');
     }
     function cerrarModal(){ var ov=document.getElementById('modal-overlay'); ov.innerHTML=''; ov.style.display='none'; }
+
+    // ============ Editar compromiso (el administrador edita en cualquier momento) ============
+    var _editCid=null;
+    function abrirEditarCompromiso(cid){
+        var c=COMPROMISOS.find(function(x){return x.id===cid;}); if(!c)return;
+        _editCid=cid;
+        var ov=document.getElementById('modal-overlay');
+        var fotosSel='<select class="form-select" id="e-fotos-n">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<option'+(n===(c.fotosRequeridas||1)?' selected':'')+'>'+n+'</option>'; }).join('')+'</select>';
+        var tipos=c.evidenciaTipos||[];
+        var html='<div class="modal-box" style="max-width:640px">'
+            +'<div class="modal-title"><i data-lucide="pencil"></i> Editar compromiso</div>'
+            +'<div class="card-note">El colaborador verá este aviso: <b>Editado por el administrador</b>, con la fecha, la hora y qué campos cambiaste.</div>'
+            +'<div class="form-grid">'
+            +'<div class="form-group full"><label>Descripción</label><textarea class="form-textarea" id="e-desc">'+escapeHtml(c.descripcion)+'</textarea></div>'
+            +'<div class="form-group"><label>Fecha de término</label><input type="date" class="form-input" id="e-fin" value="'+escapeHtml(c.fechaTermino||'')+'"></div>'
+            +'<div class="form-group"><label>Hora límite</label><input type="time" class="form-input" id="e-hora" value="'+escapeHtml(c.horaTermino||'18:00')+'"></div>'
+            +'<div class="form-group"><label>Estatus</label><select class="form-select" id="e-nivel"><option value="normal"'+(c.nivel!=='critico'?' selected':'')+'>Normal</option><option value="critico"'+(c.nivel==='critico'?' selected':'')+'>Crítico</option></select></div>'
+            +'<div class="form-group"><label>Obra</label><input type="text" class="form-input" id="e-obra" list="dl-obras" value="'+escapeHtml(c.obra||'')+'"></div>'
+            +'<div class="form-group full"><label>Responsable</label><div style="font-weight:700;font-size:14px;padding:6px 0">'+escapeHtml(nombreUsuario((c.usuarios&&c.usuarios[0])||''))+'</div></div>'
+            +'<div class="form-group full"><label>Tipo de evidencia requerida</label><div class="check-row">'
+            +'<label><input type="checkbox" class="ev-check" value="fotos"'+(tipos.indexOf('fotos')!==-1?' checked':'')+' onchange="toggleFotosE()"> Fotografías</label>'
+            +'<label><input type="checkbox" class="ev-check" value="archivo"'+(tipos.indexOf('archivo')!==-1?' checked':'')+'> Archivo</label>'
+            +'<label><input type="checkbox" class="ev-check" value="pdf"'+(tipos.indexOf('pdf')!==-1?' checked':'')+'> PDF</label>'
+            +'<label><input type="checkbox" class="ev-check" value="captura"'+(tipos.indexOf('captura')!==-1?' checked':'')+'> Captura de pantalla</label>'
+            +'</div></div>'
+            +'<div class="form-group full" id="e-fotos-wrap" style="display:'+((tipos.indexOf('fotos')!==-1)?'':'none')+'"><label>¿Cuántas fotografías requiere?</label>'+fotosSel+'</div>'
+            +'</div>'
+            +'<div class="modal-actions">'
+            +'<button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'
+            +'<button class="btn" onclick="guardarEdicionCompromiso()"><i data-lucide="save"></i> Guardar cambios</button>'
+            +'</div></div>';
+        ov.innerHTML=html; ov.style.display='flex';
+        lucide.createIcons();
+    }
+    function toggleFotosE(){ var cb=document.querySelector('#modal-overlay .ev-check[value="fotos"]'); var w=document.getElementById('e-fotos-wrap'); if(cb&&w) w.style.display=cb.checked?'':'none'; }
+    function guardarEdicionCompromiso(){
+        var c=COMPROMISOS.find(function(x){return x.id===_editCid;}); if(!c)return;
+        var desc=document.getElementById('e-desc').value.trim();
+        var fin=document.getElementById('e-fin').value;
+        var hora=document.getElementById('e-hora').value;
+        if(!desc||!fin||!hora){ showToast('Completa descripción, fecha y hora límite'); return; }
+        var tipos=[]; document.querySelectorAll('#modal-overlay .ev-check:checked').forEach(function(cb){ tipos.push(cb.value); });
+        if(!tipos.length){ showToast('Selecciona al menos un tipo de evidencia'); return; }
+        var fotosN=+(document.getElementById('e-fotos-n')||{}).value||c.fotosRequeridas||1;
+        // ---- historial de cambios (para que el trabajador sepa qué cambió y cuándo) ----
+        var antes={ descripcion:c.descripcion, fechaTermino:c.fechaTermino, horaTermino:c.horaTermino, nivel:c.nivel, obra:c.obra, evidenciaTipos:(c.evidenciaTipos||[]).slice(), fotosRequeridas:c.fotosRequeridas };
+        var despues={ descripcion:desc, fechaTermino:fin, horaTermino:hora, nivel:document.getElementById('e-nivel').value, obra:document.getElementById('e-obra').value.trim(), evidenciaTipos:tipos, fotosRequeridas:fotosN };
+        var CAMPOS={ descripcion:'Descripción', fechaTermino:'Fecha de término', horaTermino:'Hora límite', nivel:'Estatus', obra:'Obra', evidenciaTipos:'Evidencia requerida', fotosRequeridas:'Fotografías requeridas' };
+        var cambios=[];
+        Object.keys(CAMPOS).forEach(function(k){
+            var a=JSON.stringify(antes[k]), b=JSON.stringify(despues[k]);
+            if(a!==b) cambios.push(CAMPOS[k]+': «'+fmtCampo(antes[k])+'» → «'+fmtCampo(despues[k])+'»');
+        });
+        // aplicar
+        c.descripcion=desc; c.fechaTermino=fin; c.horaTermino=hora;
+        c.nivel=despues.nivel; c.obra=despues.obra; c.evidenciaTipos=tipos; c.fotosRequeridas=fotosN;
+        c.ediciones=c.ediciones||[];
+        c.ediciones.push({ editadoPor:fyttsa_getUserId(), editadoEn:new Date().toISOString(), cambios:cambios });
+        saveCompromiso(c);
+        cerrarModal();
+        showToast(cambios.length?('Compromiso editado ('+cambios.length+' cambio'+(cambios.length===1?'':'s')+')'):'Guardado sin cambios');
+    }
+    function fmtCampo(v){
+        if(v==null) return '';
+        if(Array.isArray(v)) return v.join(', ');
+        if(v==='critico') return 'Crítico'; if(v==='normal') return 'Normal';
+        return String(v);
+    }
 
     // ============ Ventana emergente: nuevo compromiso ============
     function abrirNuevo(){ var ov=document.getElementById('nuevo-overlay'); if(!ov) return; ov.classList.add('open'); var fab=document.getElementById('fab-nuevo'); if(fab) fab.classList.remove('show'); setDefaultFechas(); document.getElementById('f-nivel').value='normal'; lucide.createIcons(); }

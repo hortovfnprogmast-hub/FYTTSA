@@ -74,10 +74,14 @@
         .toast.show { opacity:1; }
 
         /* Banner de semana navegable con scroll (rueda / deslizar / ▲▼) */
-        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:10px 14px; position:sticky; top:0; z-index:20; }
-        .week-banner > i { width:18px; height:18px; color:var(--text-muted); flex-shrink:0; }
-        .wb-txt { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:14px; color:var(--text-main); }
+        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:8px 12px; position:sticky; top:0; z-index:20; }
+        .wb-txt { display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; min-width:0; }
+        .wb-week { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; font-weight:800; font-size:14px; color:var(--text-main); }
+        .wb-week i { width:16px; height:16px; color:var(--text-muted); flex-shrink:0; }
         .wb-chip { background:var(--success); color:#fff; border-radius:8px; padding:2px 8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; color:var(--text-main); cursor:pointer; font-family:inherit; }
+        .wb-hoy-btn:hover { border-color:var(--primary-blue); background:#fff; }
+        .wb-hoy-btn i { width:13px; height:13px; color:var(--primary-blue); }
         .wb-nav { display:flex; gap:6px; }
         .wb-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); }
         .wb-btn:hover { border-color:var(--primary-blue); background:#fff; }
@@ -85,6 +89,9 @@
         .wb-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); font-weight:600; margin:6px 2px 2px; }
         .wb-hint i { width:13px; height:13px; }
         .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
+        .kpi-sub { display:inline-block; font-size:9.5px; color:var(--text-muted); line-height:1.25; max-width:200px; white-space:normal; }
+        .no-eval { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#e8f5e9; color:#166534; }
+        .no-eval i { width:14px; height:14px; }
         .obs-snippet { font-size:9px; color:var(--text-muted); max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
 
         /* Formulario Nuevo KPI */
@@ -143,14 +150,14 @@
                 </div>
 
                 <div class="week-banner" id="week-banner">
-                    <i data-lucide="calendar-range"></i>
-                    <div class="wb-txt"><span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
-                    <div class="wb-nav">
-                        <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-up"></i></button>
-                        <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-down"></i></button>
+                    <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-left"></i></button>
+                    <div class="wb-txt">
+                        <div class="wb-week"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                        <button class="wb-hoy-btn" onclick="irSemanaActual()" title="Regresar a la semana en curso"><i data-lucide="calendar-check"></i> Semana actual</button>
                     </div>
+                    <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-right"></i></button>
                 </div>
-                <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza hacia arriba o abajo para cambiar de semana</div>
+                <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza o usa las flechas ◀ ▶ para cambiar de semana</div>
 
                 <div class="card">
                     <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
@@ -345,6 +352,7 @@
     }
     function prevWeek(){ if(!canPrev()){ showToast('Llegaste al inicio del rango (dic 2026)'); return; } MONDAY.setDate(MONDAY.getDate()-7); renderAll(); }
     function nextWeek(){ if(!canNext()){ showToast('Llegaste al final del rango (dic 2027)'); return; } MONDAY.setDate(MONDAY.getDate()+7); renderAll(); }
+    function irSemanaActual(){ MONDAY=currentMonday(); renderAll(); showToast('Regresaste a la semana en curso: '+weekRangeStr()); }
 
     // ---- Corte de envío de la evidencia (definido por el administrador) ----
     // Devuelve true si YA venció el plazo para subir la evidencia de ese KPI en esa fecha.
@@ -385,9 +393,21 @@
         var head='<tr><th class="kpi-col">KPI</th>'+d.map(function(dt,di){ return '<th class="day">'+DOWS[di]+'<br><span style="font-size:10px;color:var(--text-muted);text-transform:none">'+dt.getDate()+' '+MESES_C[dt.getMonth()]+'</span></th>'; }).join('')+'<th class="day">Semana %</th></tr>';
         thead.innerHTML=head;
         var body=WORKER_DOC.indicators.map(function(ind){
+            // El admin solo captura el porcentaje en los días que pide el KPI:
+            //  · corte 'todos'       → todos los días tienen input
+            //  · corte 'semana'      → solo el día de la semana elegido
+            //  · corte 'dia'         → solo ese día específico; los demás muestran ✓ (no se evalúan)
+            var diaCorte=(ind.corte==='dia'||ind.corte==='semana')? (ind.diaSemana==null?null:+ind.diaSemana) : null;
             var cells=d.map(function(dt,di){
                 var f=ymd(dt); var v=scoreOf(f,ind.id); var ev=evidDe(f,ind.id);
                 var isToday=f===today;
+                var evaluable=(diaCorte==null)||(di===diaCorte);
+                if(!evaluable){
+                    // día no evaluable: palomita (ese día no se pide porcentaje)
+                    return '<td class="day" style="background:#f6f8f9">'
+                        +'<span class="no-eval" title="'+escapeHtml(corteStr(ind))+' — este día no se evalúa"><i data-lucide="check"></i></span>'
+                        +'</td>';
+                }
                 return '<td class="day" style="'+(isToday?'background:#fafbfc;':'')+'">'
                     +'<input type="number" min="0" max="100" value="'+(v==null?'':v)+'" onchange="setScore(\''+f+'\',\''+escapeHtml(ind.id)+'\',this.value)" oninput="updateAvgs(\''+escapeHtml(ind.id)+'\')">'
                     +'<div class="day-actions">'
@@ -396,7 +416,7 @@
                     +'</div></td>';
             }).join('');
             var avg=kpiWeekAvg(ind.id);
-            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span style="font-size:10px;color:var(--text-muted)">'+viaStr(ind)+' · '+corteStr(ind)+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" id="wa-'+escapeHtml(ind.id)+'" style="color:'+colorPct(avg)+'">'+avgCell(avg)+'</td></tr>';
+            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span class="kpi-sub">'+viaStr(ind)+' · '+corteStr(ind)+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" id="wa-'+escapeHtml(ind.id)+'" style="color:'+colorPct(avg)+'">'+avgCell(avg)+'</td></tr>';
         }).join('');
         tbody.innerHTML=body;
         renderSummary();
@@ -469,7 +489,7 @@
         if(!inds.length){ tb.innerHTML=''; if(em){em.style.display='block'; em.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>Sin KPIs para '+escapeHtml(nombreUsuario(w))+'.</div></div>';} lucide.createIcons(); return; }
         if(em) em.style.display='none';
         tb.innerHTML=inds.map(function(ind){
-            return '<tr><td><b>'+escapeHtml(ind.nombre)+'</b></td><td><span class="via-badge">'+escapeHtml(viaStr(ind))+'</span></td><td style="font-size:12px">'+escapeHtml(corteStr(ind))+'</td><td style="font-weight:800">'+(ind.pct!=null?ind.pct+'%':'—')+'</td><td><button class="btn btn-danger" style="padding:6px 10px" onclick="delKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
+            return '<tr><td><b>'+escapeHtml(ind.nombre)+'</b></td><td><span class="via-badge">'+escapeHtml(viaStr(ind))+'</span></td><td style="font-size:12px">'+escapeHtml(corteStr(ind))+'</td><td style="font-weight:800">'+(ind.pct!=null?ind.pct+'%':'—')+'</td><td style="white-space:nowrap"><button class="btn btn-secondary" style="padding:6px 10px" onclick="abrirEditarKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')" title="Editar todos los rubros del KPI"><i data-lucide="pencil"></i></button> <button class="btn btn-danger" style="padding:6px 10px" onclick="delKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
         }).join('');
         lucide.createIcons();
     }
@@ -477,6 +497,61 @@
         var doc=ALL_DOCS[w]; if(!doc||!doc.indicators)return;
         doc.indicators=doc.indicators.filter(function(x){return x.id!==id;});
         saveDocFor(w); renderKpiTabla(w); renderAll();
+    }
+
+    // ============ Editar KPI (modal: edita todos los rubros a lo largo del año) ============
+    function abrirEditarKpi(w, id){
+        var doc=ALL_DOCS[w]; if(!doc)return;
+        var ind=doc.indicators.find(function(x){return x.id===id;}); if(!ind)return;
+        var ov=document.getElementById('modal-overlay');
+        var dias=DOWS_L.map(function(n,i){ return '<option value="'+i+'"'+(ind.diaSemana===i?' selected':'')+'>'+n+'</option>'; }).join('');
+        var html='<div class="modal-box" style="max-width:560px">'
+            +'<div class="modal-title"><i data-lucide="pencil"></i> Editar KPI</div>'
+            +'<div class="card-note">Edita cualquier rubro del KPI de '+escapeHtml(nombreUsuario(w))+'. Los cambios aplican de inmediato para el trabajador.</div>'
+            +'<div class="nk-grid">'
+            +'<div class="form-group" style="grid-column:1/-1"><label>Indicador (nombre del KPI)</label><input class="form-input" id="ed-ind" value="'+escapeHtml(ind.nombre)+'"></div>'
+            +'<div class="form-group"><label>Vía de evidencia</label><select class="form-select" id="ed-via">'
+            +['correo','chat','captura','pdf','imagen'].map(function(v){ return '<option value="'+v+'"'+(ind.via===v?' selected':'')+'>'+VIAS[v]+'</option>'; }).join('')
+            +'</select></div>'
+            +'<div class="form-group"><label>Porcentaje que vale (0–100)</label><input type="number" min="0" max="100" class="form-input" id="ed-pct" value="'+(ind.pct!=null?ind.pct:'')+'"></div>'
+            +'<div class="form-group"><label>Corte de envío de reporte</label><select class="form-select" id="ed-corte" onchange="edCorteChange()">'
+            +'<option value="todos"'+(ind.corte==='todos'?' selected':'')+'>Todos los días</option>'
+            +'<option value="dia"'+(ind.corte==='dia'?' selected':'')+'>Un día específico de la semana</option>'
+            +'<option value="semana"'+(ind.corte==='semana'?' selected':'')+'>Una vez por semana</option>'
+            +'</select></div>'
+            +'<div class="form-group" id="ed-dia-wrap" style="display:'+((ind.corte==='dia'||ind.corte==='semana')?'':'none')+'"><label>Día de la semana</label><select class="form-select" id="ed-dia">'+dias+'</select></div>'
+            +'<div class="form-group"><label>Hora de corte</label><input type="time" class="form-input" id="ed-hora" value="'+escapeHtml(ind.hora||'17:00')+'"></div>'
+            +'</div>'
+            +'<div class="modal-actions">'
+            +'<button class="btn btn-secondary" onclick="cerrarModal()"><i data-lucide="x"></i> Cancelar</button>'
+            +'<button class="btn" onclick="guardarEdicionKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(id)+'\')"><i data-lucide="save"></i> Guardar cambios</button>'
+            +'</div></div>';
+        ov.innerHTML=html; ov.style.display='flex';
+        lucide.createIcons();
+    }
+    function edCorteChange(){
+        var c=document.getElementById('ed-corte').value;
+        document.getElementById('ed-dia-wrap').style.display=(c==='dia'||c==='semana')?'':'none';
+    }
+    function guardarEdicionKpi(w, id){
+        var doc=ALL_DOCS[w]; if(!doc)return;
+        var ind=doc.indicators.find(function(x){return x.id===id;}); if(!ind)return;
+        var nombre=document.getElementById('ed-ind').value.trim();
+        var pctv=document.getElementById('ed-pct').value;
+        if(!nombre){ showToast('El indicador no puede quedar vacío'); return; }
+        if(pctv===''||isNaN(+pctv)){ showToast('Coloca el porcentaje que vale el KPI (0–100)'); return; }
+        var corte=document.getElementById('ed-corte').value;
+        ind.nombre=nombre;
+        ind.via=document.getElementById('ed-via').value;
+        ind.corte=corte;
+        ind.diaSemana=(corte==='dia'||corte==='semana')? +(document.getElementById('ed-dia').value||0) : null;
+        ind.hora=document.getElementById('ed-hora').value||'17:00';
+        ind.pct=clampPct(+pctv);
+        ind.editadoEn=new Date().toISOString();
+        saveDocFor(w);
+        cerrarModal();
+        showToast('KPI actualizado');
+        renderKpiTabla(w); renderAll();
     }
 
     // ============ KPIs del equipo ============

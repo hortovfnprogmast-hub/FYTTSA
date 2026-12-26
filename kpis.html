@@ -65,11 +65,14 @@
         .worker-avg-val { font-size:30px; font-weight:800; }
 
         /* Banner de semana navegable con scroll (rueda / deslizar / ▲▼) */
-        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:10px 14px; position:sticky; top:0; z-index:20; cursor:ns-resize; }
-        .week-banner > i { width:18px; height:18px; color:var(--text-muted); flex-shrink:0; }
-        .wb-txt { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:14px; color:var(--text-main); }
+        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:8px 12px; position:sticky; top:0; z-index:20; }
+        .wb-txt { display:flex; flex-direction:column; align-items:center; gap:5px; flex:1; min-width:0; }
+        .wb-week { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:center; font-weight:800; font-size:14px; color:var(--text-main); }
+        .wb-week i { width:16px; height:16px; color:var(--text-muted); flex-shrink:0; }
         .wb-chip { background:var(--success); color:#fff; border-radius:8px; padding:2px 8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
-        .wb-nav { display:flex; gap:6px; }
+        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; padding:5px 10px; font-size:12px; font-weight:700; color:var(--text-main); cursor:pointer; font-family:inherit; }
+        .wb-hoy-btn:hover { border-color:var(--primary-blue); background:#fff; }
+        .wb-hoy-btn i { width:13px; height:13px; color:var(--primary-blue); }
         .wb-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); }
         .wb-btn:hover { border-color:var(--primary-blue); background:#fff; }
         .wb-btn i { width:15px; height:15px; }
@@ -101,6 +104,7 @@
         .pct-fill { height:100%; background:var(--success); }
         .ev-dot { display:inline-flex; align-items:center; justify-content:center; width:10px; height:10px; border-radius:50%; background:var(--success); margin-top:4px; }
         .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
+        .kpi-sub { display:inline-block; font-size:9.5px; color:var(--text-muted); line-height:1.25; max-width:200px; white-space:normal; }
     </style>
 </head>
 <body>
@@ -123,14 +127,14 @@
             <div class="page-subtitle">Tu evaluación por semana: el porcentaje que coloca el administrador cada día y, junto al porcentaje, el botón para subir tu evidencia antes del corte de envío. Cambia de semana con el scroll (arriba o abajo).</div>
 
             <div class="week-banner" id="week-banner">
-                <i data-lucide="calendar-range"></i>
-                <div class="wb-txt"><span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
-                <div class="wb-nav">
-                    <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-up"></i></button>
-                    <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-down"></i></button>
+                <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-left"></i></button>
+                <div class="wb-txt">
+                    <div class="wb-week"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                    <button class="wb-hoy-btn" onclick="irSemanaActual()" title="Regresar a la semana en curso"><i data-lucide="calendar-check"></i> Semana actual</button>
                 </div>
+                <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-right"></i></button>
             </div>
-            <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza hacia arriba o abajo para cambiar de semana</div>
+            <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza o usa las flechas ◀ ▶ para cambiar de semana</div>
 
             <div class="card">
                 <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
@@ -255,6 +259,7 @@
     }
     function prevWeek(){ if(!canPrev()){ showToast('Llegaste al inicio del rango (dic 2026)'); return; } MONDAY.setDate(MONDAY.getDate()-7); renderAll(); }
     function nextWeek(){ if(!canNext()){ showToast('Llegaste al final del rango (dic 2027)'); return; } MONDAY.setDate(MONDAY.getDate()+7); renderAll(); }
+    function irSemanaActual(){ MONDAY=currentMonday(); renderAll(); showToast('Regresaste a la semana en curso: '+weekRangeStr()); }
 
     // ---- Corte de envío de la evidencia (definido por el administrador) ----
     // Devuelve true si YA venció el plazo para subir la evidencia de ese KPI en esa fecha.
@@ -354,7 +359,7 @@
                     +(ev&&ev.observacion?'<div class="obs-snippet" title="'+escapeHtml(ev.observacion)+'">'+escapeHtml(ev.observacion)+'</div>':'')
                     +'</div></td>'; }).join('');
             var avg=kpiWeekAvg(ind.id);
-            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span style="font-size:10px;color:var(--text-muted)">'+escapeHtml(corteStrCorto(ind))+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" style="color:'+colorPct(avg)+'">'+(avg==null?'—':'<span class="pct-bar"><span class="pct-fill" style="width:'+avg+'%;background:'+colorPct(avg)+'"></span></span>'+avg+'%')+'</td></tr>';
+            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span class="kpi-sub">'+escapeHtml(corteStrCorto(ind))+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" style="color:'+colorPct(avg)+'">'+(avg==null?'—':'<span class="pct-bar"><span class="pct-fill" style="width:'+avg+'%;background:'+colorPct(avg)+'"></span></span>'+avg+'%')+'</td></tr>';
         }).join('');
         lucide.createIcons();
     }
