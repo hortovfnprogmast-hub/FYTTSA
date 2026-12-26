@@ -64,16 +64,30 @@
         .worker-avg { margin-left:auto; text-align:right; }
         .worker-avg-val { font-size:30px; font-weight:800; }
 
-        /* Navegación de semana con flechas izq/der */
-        .week-nav { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:10px; padding:4px 6px; }
-        .wn-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); flex-shrink:0; }
-        .wn-btn:hover { border-color:var(--primary-blue); background:#fff; }
-        .wn-btn i { width:16px; height:16px; }
-        .wn-label { display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:13px; color:var(--text-main); white-space:nowrap; }
-        .wn-label i { width:15px; height:15px; color:var(--text-muted); }
-        .nk-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:end; }
-        @media (max-width:640px){ .nk-grid{grid-template-columns:1fr;} }
-        .via-static { font-size:13px; font-weight:700; color:var(--text-main); background:var(--bg-color); border-radius:8px; padding:9px 10px; }
+        /* Banner de semana navegable con scroll (rueda / deslizar / ▲▼) */
+        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:10px 14px; position:sticky; top:0; z-index:20; cursor:ns-resize; }
+        .week-banner > i { width:18px; height:18px; color:var(--text-muted); flex-shrink:0; }
+        .wb-txt { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:14px; color:var(--text-main); }
+        .wb-chip { background:var(--success); color:#fff; border-radius:8px; padding:2px 8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+        .wb-nav { display:flex; gap:6px; }
+        .wb-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); }
+        .wb-btn:hover { border-color:var(--primary-blue); background:#fff; }
+        .wb-btn i { width:15px; height:15px; }
+        .wb-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); font-weight:600; margin:6px 2px 2px; }
+        .wb-hint i { width:13px; height:13px; }
+        /* Botón subir evidencia por día (junto al porcentaje) */
+        .up-btn { width:26px; height:26px; border-radius:8px; border:1px solid var(--border-color); background:var(--bg-color); color:var(--info); display:inline-flex; align-items:center; justify-content:center; cursor:pointer; margin-top:3px; }
+        .up-btn:hover { border-color:var(--info); background:#fff; }
+        .up-btn i { width:13px; height:13px; }
+        .up-btn.locked { color:var(--text-muted); cursor:not-allowed; opacity:.65; }
+        .obs-snippet { font-size:9px; color:var(--text-muted); max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+        /* Modal */
+        .modal-overlay { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:center; justify-content:center; z-index:100; padding:16px; }
+        .modal-overlay.open { display:flex; }
+        .modal-box { background:#fff; border-radius:16px; padding:20px; width:100%; max-width:420px; max-height:85vh; overflow-y:auto; }
+        .modal-title { font-weight:800; font-size:16px; color:var(--text-main); display:flex; align-items:center; gap:8px; margin-bottom:12px; }
+        .modal-title i { width:18px; height:18px; }
+        .modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:16px; flex-wrap:wrap; }
         .upload-zone { display:flex; align-items:center; justify-content:center; gap:8px; border:1.5px dashed var(--border-color); border-radius:10px; padding:12px; font-size:13px; font-weight:600; color:var(--text-muted); cursor:pointer; background:#fff; }
         .upload-zone:hover { border-color:var(--primary-blue); color:var(--text-main); }
         .upload-zone i { width:16px; height:16px; }
@@ -86,6 +100,7 @@
         .pct-bar { width:60px; height:8px; background:#e2e8f0; border-radius:4px; overflow:hidden; display:inline-block; vertical-align:middle; margin-right:6px; }
         .pct-fill { height:100%; background:var(--success); }
         .ev-dot { display:inline-flex; align-items:center; justify-content:center; width:10px; height:10px; border-radius:50%; background:var(--success); margin-top:4px; }
+        .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
     </style>
 </head>
 <body>
@@ -105,62 +120,17 @@
         <aside class="sidebar" id="sidebar"></aside>
         <main class="content">
             <div class="page-title"><i data-lucide="gauge"></i> Mis KPIs</div>
-            <div class="page-subtitle">Sube la evidencia que pide tu administrador (correo, chat, captura, PDF o imagen) con una observación por KPI. Revisa tu evaluación diaria de 0–100 y tu promedio semanal.</div>
+            <div class="page-subtitle">Tu evaluación por semana: el porcentaje que coloca el administrador cada día y, junto al porcentaje, el botón para subir tu evidencia antes del corte de envío. Cambia de semana con el scroll (arriba o abajo).</div>
 
-            <div class="card">
-                <div class="worker-head">
-                    <div class="worker-avatar" id="wh-avatar">?</div>
-                    <div>
-                        <div class="worker-name" id="wh-name">Cargando…</div>
-                        <div class="worker-sub" id="wh-sub">—</div>
-                    </div>
-                    <div class="worker-avg">
-                        <div class="worker-sub" style="text-transform:uppercase">Promedio semanal</div>
-                        <div class="worker-avg-val" id="wh-avg">—</div>
-                    </div>
+            <div class="week-banner" id="week-banner">
+                <i data-lucide="calendar-range"></i>
+                <div class="wb-txt"><span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                <div class="wb-nav">
+                    <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-up"></i></button>
+                    <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-down"></i></button>
                 </div>
             </div>
-
-            <div class="kpi-grid">
-                <div class="kpi-card"><div class="kpi-value" id="kpi-prom">—</div><div class="kpi-label">Promedio semanal</div></div>
-                <div class="kpi-card" style="border-left-color:var(--success)"><div class="kpi-value" id="kpi-mejor-dia">—</div><div class="kpi-label">Mejor día</div></div>
-                <div class="kpi-card" style="border-left-color:var(--danger)"><div class="kpi-value" id="kpi-peor-dia">—</div><div class="kpi-label">Por mejorar</div></div>
-                <div class="kpi-card" style="border-left-color:var(--info)"><div class="kpi-value" id="kpi-mejor-kpi">—</div><div class="kpi-label">Mejor KPI</div></div>
-            </div>
-
-            <div class="card">
-                <div class="card-title"><i data-lucide="calendar-range"></i> Semana</div>
-                <div class="toolbar">
-                    <div class="form-group">
-                        <label>Semana (lunes a domingo)</label>
-                        <div class="week-nav">
-                            <button class="wn-btn" onclick="prevWeek()"><i data-lucide="chevron-left"></i></button>
-                            <div class="wn-label"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span></div>
-                            <button class="wn-btn" onclick="nextWeek()"><i data-lucide="chevron-right"></i></button>
-                        </div>
-                    </div>
-                    <button class="btn btn-secondary" onclick="irSemanaActual()"><i data-lucide="calendar-check"></i> Hoy</button>
-                </div>
-            </div>
-
-            <div class="card">
-                <div class="card-title"><i data-lucide="paperclip"></i> Evidencia de mis KPIs</div>
-                <div class="card-note">Elige el KPI y sube la evidencia por la vía que pidió tu administrador (correo, chat, captura de pantalla, PDF o imagen) con una observación.</div>
-                <div class="nk-grid">
-                    <div class="form-group"><label>KPI</label><select class="form-select" id="ev-kpi" onchange="onKpiChange()"></select></div>
-                    <div class="form-group"><label>Vía de evidencia</label><div class="via-static" id="ev-via">—</div></div>
-                    <div class="form-group"><label>Corte de envío</label><div class="via-static" id="ev-corte">—</div></div>
-                    <div class="form-group"><label>Archivo / evidencia</label>
-                        <div class="upload-zone" onclick="document.getElementById('ev-file').click()"><i data-lucide="upload-cloud"></i><div>Subir evidencia</div></div>
-                        <input type="file" id="ev-file" style="display:none" onchange="onFile(this)">
-                    </div>
-                    <div class="form-group" style="grid-column:1/-1"><label>Observación</label><textarea class="form-textarea" id="ev-obs" placeholder="Ej. Avancé lo solicitado; el material llegó tarde."></textarea></div>
-                </div>
-                <div class="modal-actions" style="justify-content:flex-start;margin-top:14px">
-                    <button class="btn" onclick="enviarEvidencia()"><i data-lucide="send"></i> Enviar evidencia</button>
-                </div>
-                <div id="ev-status" style="font-size:12px;color:var(--text-muted);margin-top:10px"></div>
-            </div>
+            <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza hacia arriba o abajo para cambiar de semana</div>
 
             <div class="card">
                 <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
@@ -170,6 +140,7 @@
         </main>
     </div>
 
+    <div class="modal-overlay" id="modal-overlay" onclick="cerrarModal()"></div>
     <div class="toast" id="toast"></div>
 
     <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
@@ -222,7 +193,6 @@
     var RANGO_INI=new Date(2026,11,1); RANGO_INI.setHours(0,0,0,0);
     var RANGO_FIN=new Date(2027,11,31); RANGO_FIN.setHours(23,59,59,0);
     var MONDAY=new Date();        // lunes de la semana en curso
-    var _EV_FILE=null;            // evidencia elegida por el trabajador
 
     // ============ Helpers ============
     function showToast(m){ var t=document.getElementById('toast'); if(!t)return; t.textContent=m; t.classList.add('show'); setTimeout(function(){t.classList.remove('show');},2400); }
@@ -248,8 +218,6 @@
     // ---- Cálculos ----
     function scoreOf(fecha, indId){ if(!WORKER_DOC||!WORKER_DOC.scores||!WORKER_DOC.scores[fecha]) return null; var v=WORKER_DOC.scores[fecha][indId]; return (v==null||v==='')?null:+v; }
     function kpiWeekAvg(indId){ var d=weekDates(); var sum=0,n=0; d.forEach(function(dt){ var s=scoreOf(ymd(dt),indId); if(s!=null){ sum+=s; n++; } }); return n?Math.round(sum/n):null; }
-    function dayPct(fecha){ if(!WORKER_DOC||!WORKER_DOC.indicators||!WORKER_DOC.indicators.length) return null; var sum=0,n=0; WORKER_DOC.indicators.forEach(function(ind){ var s=scoreOf(fecha,ind.id); if(s!=null){ sum+=s; n++; } }); return n?Math.round(sum/n):null; }
-    function overallWeek(){ var d=weekDates(); var sum=0,n=0; d.forEach(function(dt){ var p=dayPct(ymd(dt)); if(p!=null){ sum+=p; n++; } }); return n?Math.round(sum/n):null; }
     function colorPct(p){ if(p==null) return 'var(--text-muted)'; if(p>=85) return 'var(--success)'; if(p>=60) return 'var(--warning)'; return 'var(--danger)'; }
 
     // ============ Carga / guardado ============
@@ -280,61 +248,86 @@
         if(!skipRender) renderAll();
     }
 
-    // ============ Navegación de semana (flechas izq/der) ============
+    // ============ Navegación de semana: scroll arriba/abajo + botones ▲▼ ============
     function renderWeekLabel(){
-        var el=document.getElementById('ws-label'); if(el) el.textContent=weekRangeStr();
+        var el=document.getElementById('ws-label'); if(el) el.textContent='Semana del '+weekRangeStr();
+        var chip=document.getElementById('wb-chip'); if(chip){ chip.style.display=(MONDAY.getTime()===currentMonday().getTime())?'':'none'; }
     }
     function prevWeek(){ if(!canPrev()){ showToast('Llegaste al inicio del rango (dic 2026)'); return; } MONDAY.setDate(MONDAY.getDate()-7); renderAll(); }
     function nextWeek(){ if(!canNext()){ showToast('Llegaste al final del rango (dic 2027)'); return; } MONDAY.setDate(MONDAY.getDate()+7); renderAll(); }
-    function irSemanaActual(){ MONDAY=currentMonday(); renderAll(); showToast('Semana en curso: '+weekRangeStr()); }
 
-    // ============ Cabecera ============
-    function renderHead(){
-        var name=WORKER_DOC?(WORKER_DOC.workerName||WORKER_ID):'Sin configurar';
-        document.getElementById('wh-name').textContent=name;
-        document.getElementById('wh-avatar').textContent=(name.charAt(0)||'?').toUpperCase();
-        document.getElementById('wh-sub').textContent=(WORKER_DOC&&WORKER_DOC.indicators&&WORKER_DOC.indicators.length)?WORKER_DOC.indicators.length+' KPIs · '+weekRangeStr():'Sin KPIs';
-        var ov=overallWeek();
-        var el=document.getElementById('wh-avg'); el.textContent=ov==null?'—':ov+'%'; el.style.color=colorPct(ov);
+    // ---- Corte de envío de la evidencia (definido por el administrador) ----
+    // Devuelve true si YA venció el plazo para subir la evidencia de ese KPI en esa fecha.
+    function corteVencido(ind, fecha){
+        if(!ind) return false;
+        var p=String(fecha||'').split('-'); if(p.length!==3) return false;
+        var d=new Date(+(p[0]),+(p[1])-1,+(p[2]));
+        var hm=String(ind.hora||'23:59').split(':');
+        // corte 'todos': todos los días a la hora indicada
+        if(ind.corte==='todos' || !ind.corte){ d.setHours(+(hm[0]||23),+(hm[1]||59),0,0); return Date.now()>d.getTime(); }
+        // corte 'dia' o 'semana': solo ese día de la semana, a esa hora
+        var dow=(d.getDay()+6)%7;                  // 0 = lunes
+        var diaSemana=(ind.diaSemana==null)?null:+ind.diaSemana;
+        if(diaSemana!=null && dow!==diaSemana){
+            // fuera del día de corte: vencido si ya pasó ese día+hora de esa semana
+            var corte=new Date(d); corte.setDate(d.getDate()+(diaSemana-dow+7)%7);
+            corte.setHours(+(hm[0]||23),+(hm[1]||59),0,0);
+            return Date.now()>corte.getTime();
+        }
+        d.setHours(+(hm[0]||23),+(hm[1]||59),0,0);
+        return Date.now()>d.getTime();
+    }
+    function corteStrCorto(ind){
+        if(!ind.corte) return viaStr(ind);
+        if(ind.corte==='todos') return viaStr(ind)+' · corte '+(ind.hora||'');
+        if(ind.corte==='semana'||ind.corte==='dia') return viaStr(ind)+' · corte '+DOWS_L[ind.diaSemana||0]+' '+(ind.hora||'');
+        return viaStr(ind);
     }
 
-    // ============ Evidencia del trabajador ============
-    function renderKpiSelect(){
-        var sel=document.getElementById('ev-kpi');
-        var inds=(WORKER_DOC&&WORKER_DOC.indicators)||[];
-        if(!inds.length){ sel.innerHTML='<option value="">Sin KPIs asignados</option>'; onKpiChange(); return; }
-        sel.innerHTML=inds.map(function(ind){ return '<option value="'+escapeHtml(ind.id)+'">'+escapeHtml(ind.nombre)+'</option>'; }).join('');
-        onKpiChange();
+    // ============ Evidencia del trabajador (modal por día, junto al %) ============
+    var _EV={ fecha:null, indId:null, file:null };
+    function abrirSubir(fecha, indId){
+        var ind=(WORKER_DOC&&WORKER_DOC.indicators||[]).find(function(x){return x.id===indId;});
+        if(!ind) return;
+        if(corteVencido(ind, fecha)){ showToast('El corte de envío ya venció ('+corteStrCorto(ind)+'). Ya no puedes subir evidencia de ese día.'); return; }
+        _EV={ fecha:fecha, indId:indId, file:null };
+        var html='<div class="modal-box">'
+            +'<div class="modal-title"><i data-lucide="upload-cloud"></i> Subir evidencia</div>'
+            +'<div style="background:var(--bg-color);border-radius:10px;padding:12px;margin-bottom:14px">'
+            +'<div style="font-weight:700;font-size:14px;margin-bottom:4px">'+escapeHtml(ind.nombre)+'</div>'
+            +'<div style="font-size:12px;color:var(--text-muted)">'+escapeHtml(fmtFechaLarga(fecha))+' · '+escapeHtml(corteStrCorto(ind))+'</div></div>'
+            +'<div class="form-group"><label>Archivo / evidencia ('+escapeHtml(viaStr(ind))+')</label>'
+            +'<div class="upload-zone" onclick="document.getElementById(\'ev-file\').click()"><i data-lucide="upload-cloud"></i><div>Subir evidencia</div></div>'
+            +'<input type="file" id="ev-file" style="display:none" onchange="onFile(this)">'
+            +'</div>'
+            +'<div class="form-group"><label>Observación</label><textarea class="form-textarea" id="ev-obs" placeholder="Ej. Avancé lo solicitado; el material llegó tarde."></textarea></div>'
+            +'<div class="modal-actions"><button class="btn btn-secondary" onclick="cerrarModal()">Cancelar</button><button class="btn" onclick="enviarEvidencia()"><i data-lucide="send"></i> Enviar</button></div>'
+            +'</div>';
+        var m=document.getElementById('modal-overlay'); m.innerHTML=html; m.classList.add('open');
+        lucide.createIcons();
     }
-    function onKpiChange(){
-        var sel=document.getElementById('ev-kpi');
-        var ind=(WORKER_DOC&&WORKER_DOC.indicators||[]).find(function(x){return x.id===sel.value;})||null;
-        document.getElementById('ev-via').textContent=ind?viaStr(ind):'—';
-        document.getElementById('ev-corte').textContent=ind?corteStr(ind):'—';
-        var st=document.getElementById('ev-status'); if(st) st.textContent='';
-    }
-    function onFile(inp){ _EV_FILE=(inp.files&&inp.files[0])||null; var st=document.getElementById('ev-status'); if(st) st.textContent=_EV_FILE?('Elegido: '+_EV_FILE.name):''; }
+    function cerrarModal(){ var m=document.getElementById('modal-overlay'); if(m){ m.classList.remove('open'); m.innerHTML=''; } }
+    function onFile(inp){ _EV.file=(inp.files&&inp.files[0])||null; }
+    function fmtFechaLarga(f){ var p=String(f).split('-'); var d=new Date(+(p[0]),+(p[1])-1,+(p[2])); return DOWS_L[(d.getDay()+6)%7]+' '+p[2]+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()]+' de '+p[0]; }
     function enviarEvidencia(){
         if(!WORKER_DOC||!WORKER_DOC.indicators||!WORKER_DOC.indicators.length){ showToast('Tu administrador aún no te asigna KPIs'); return; }
-        var sel=document.getElementById('ev-kpi'); var ind=WORKER_DOC.indicators.find(function(x){return x.id===sel.value;});
-        if(!ind){ showToast('Elige el KPI'); return; }
-        var obs=document.getElementById('ev-obs').value.trim();
-        if(!_EV_FILE && !obs){ showToast('Sube la evidencia o escribe una observación'); return; }
-        var f=todayYmd();
-        WORKER_DOC.evidencias=WORKER_DOC.evidencias||{}; WORKER_DOC.evidencias[f]=WORKER_DOC.evidencias[f]||{};
-        var ev=WORKER_DOC.evidencias[f][ind.id]||{};
+        if(!_EV.fecha||!_EV.indId) return;
+        var ind=WORKER_DOC.indicators.find(function(x){return x.id===_EV.indId;});
+        if(!ind){ showToast('KPI no encontrado'); return; }
+        if(corteVencido(ind, _EV.fecha)){ showToast('El corte de envío ya venció. Ya no puedes subir evidencia de ese día.'); cerrarModal(); return; }
+        var obs=String((document.getElementById('ev-obs')||{}).value||'').trim();
+        if(!_EV.file && !obs){ showToast('Sube la evidencia o escribe una observación'); return; }
+        WORKER_DOC.evidencias=WORKER_DOC.evidencias||{}; WORKER_DOC.evidencias[_EV.fecha]=WORKER_DOC.evidencias[_EV.fecha]||{};
+        var ev=WORKER_DOC.evidencias[_EV.fecha][_EV.indId]||{};
         ev.enviadoEn=new Date().toISOString();
         ev.via=ind.via||null;
-        ev.nombreArchivo=_EV_FILE?_EV_FILE.name:null;
-        ev.size=_EV_FILE?_EV_FILE.size:null;
+        ev.nombreArchivo=_EV.file?_EV.file.name:null;
+        ev.size=_EV.file?_EV.file.size:null;
         ev.observacion=obs;
-        WORKER_DOC.evidencias[f][ind.id]=ev;
+        WORKER_DOC.evidencias[_EV.fecha][_EV.indId]=ev;
         saveWorkerDoc(true);
-        var st=document.getElementById('ev-status'); if(st) st.textContent='Evidencia enviada hoy ('+viaStr(ind)+')';
-        document.getElementById('ev-obs').value='';
-        _EV_FILE=null;
-        try{ var fi=document.getElementById('ev-file'); if(fi) fi.value=''; }catch(e){}
         showToast('Evidencia enviada para "'+ind.nombre+'"');
+        cerrarModal();
         renderEvalTable();
     }
 
@@ -351,31 +344,43 @@
         var d=weekDates(); var today=todayYmd();
         thead.innerHTML='<tr><th class="kpi-col">KPI</th>'+d.map(function(dt,di){ return '<th class="day">'+DOWS[di]+'<br><span style="font-size:10px;color:var(--text-muted);text-transform:none">'+dt.getDate()+' '+MESES_C[dt.getMonth()]+'</span></th>'; }).join('')+'<th class="day">Semana %</th></tr>';
         tbody.innerHTML=WORKER_DOC.indicators.map(function(ind){
-            var cells=d.map(function(dt){ var f=ymd(dt); var s=scoreOf(f,ind.id); var ev=(WORKER_DOC.evidencias&&WORKER_DOC.evidencias[f]&&WORKER_DOC.evidencias[f][ind.id]); return '<td class="day"><span class="sc" style="color:'+colorPct(s)+'">'+(s==null?'—':s)+'</span>'+(ev?'<div class="ev-dot" title="Enviaste evidencia: '+escapeHtml(ev.observacion||'')+'"></div>':'')+'</td>'; }).join('');
+            var cells=d.map(function(dt){ var f=ymd(dt); var s=scoreOf(f,ind.id); var ev=(WORKER_DOC.evidencias&&WORKER_DOC.evidencias[f]&&WORKER_DOC.evidencias[f][ind.id]);
+                var locked=corteVencido(ind,f);
+                return '<td class="day" style="'+(f===today?'background:#fafbfc;':'')+'">'
+                    +'<span class="sc" style="color:'+colorPct(s)+'">'+(s==null?'—':s)+'</span>'
+                    +'<div class="day-actions">'
+                    +'<span class="up-btn'+(locked?' locked':'')+'" title="'+(locked?'Corte vencido: ya no puedes subir evidencia de este día':'Subir evidencia de este día')+'" onclick="abrirSubir(\''+f+'\',\''+escapeHtml(ind.id)+'\')"><i data-lucide="'+(locked?'lock':'upload-cloud')+'"></i></span>'
+                    +(ev?'<span class="ev-dot" title="Evidencia enviada'+(ev.observacion?': '+escapeHtml(ev.observacion):'')+'"></span>':'')
+                    +(ev&&ev.observacion?'<div class="obs-snippet" title="'+escapeHtml(ev.observacion)+'">'+escapeHtml(ev.observacion)+'</div>':'')
+                    +'</div></td>'; }).join('');
             var avg=kpiWeekAvg(ind.id);
-            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span style="font-size:10px;color:var(--text-muted)">'+viaStr(ind)+' · '+corteStr(ind)+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" style="color:'+colorPct(avg)+'">'+(avg==null?'—':'<span class="pct-bar"><span class="pct-fill" style="width:'+avg+'%;background:'+colorPct(avg)+'"></span></span>'+avg+'%')+'</td></tr>';
+            return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span style="font-size:10px;color:var(--text-muted)">'+escapeHtml(corteStrCorto(ind))+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" style="color:'+colorPct(avg)+'">'+(avg==null?'—':'<span class="pct-bar"><span class="pct-fill" style="width:'+avg+'%;background:'+colorPct(avg)+'"></span></span>'+avg+'%')+'</td></tr>';
         }).join('');
         lucide.createIcons();
     }
 
-    // ============ KPIs (cards) ============
-    function renderKpis(){
-        var ov=overallWeek();
-        document.getElementById('kpi-prom').textContent=ov==null?'—':ov+'%';
-        // mejor / peor día
-        var d=weekDates(); var best=null, worst=null;
-        d.forEach(function(dt){ var p=dayPct(ymd(dt)); if(p!=null){ if(!best||p>best.p) best={p:p}; if(!worst||p<worst.p) worst={p:p}; } });
-        // mejor KPI
-        var bestKpi=null;
-        if(WORKER_DOC&&WORKER_DOC.indicators){ WORKER_DOC.indicators.forEach(function(ind){ var a=kpiWeekAvg(ind.id); if(a!=null&&(!bestKpi||a>bestKpi.p)) bestKpi={p:a,n:ind.nombre}; }); }
-        document.getElementById('kpi-mejor-dia').textContent=best?(best.p+'%'):'—';
-        document.getElementById('kpi-peor-dia').textContent=worst?(worst.p+'%'):'—';
-        document.getElementById('kpi-mejor-kpi').textContent=bestKpi?(bestKpi.n.slice(0,16)+(bestKpi.n.length>16?'…':'')+' '+bestKpi.p+'%'):'—';
-        renderHead();
-    }
+    function renderAll(){ renderWeekLabel(); renderEvalTable(); }
 
-    function renderAll(){
-        renderWeekLabel(); renderHead(); renderKpiSelect(); renderEvalTable(); renderKpis();
+    // ============ Scroll de semana (rueda del ratón arriba/abajo o deslizar) ============
+    function setupWeekScroll(){
+        var el=document.querySelector('.content')||document.body;
+        var acc=0;
+        el.addEventListener('wheel', function(e){
+            if(document.getElementById('modal-overlay').classList.contains('open')) return;
+            acc+=(e.deltaY||0);
+            if(Math.abs(acc)>=120){ if(acc<0){ prevWeek(); } else { nextWeek(); } acc=0; }
+            e.preventDefault();
+        }, { passive:false });
+        // táctil: deslizar vertical corto cambia de semana
+        var ty=null, tx=null;
+        el.addEventListener('touchstart', function(e){ ty=(e.touches[0]||{}).clientY; tx=(e.touches[0]||{}).clientX; }, { passive:true });
+        el.addEventListener('touchend', function(e){
+            if(ty==null) return;
+            var cy=(e.changedTouches[0]||{}).clientY, cx=(e.changedTouches[0]||{}).clientX;
+            var dy=cy-ty, dx=(cx==null?0:cx-tx);
+            if(Math.abs(dy)>60 && Math.abs(dy)>Math.abs(dx)*1.5){ if(dy<0){ prevWeek(); } else { nextWeek(); } }
+            ty=null; tx=null;
+        }, { passive:true });
     }
 
     // ============ Init ============
@@ -389,9 +394,10 @@
             var link=document.getElementById('link-mis-kpis')||document.getElementById('link-kpis'); if(link) link.classList.add('active');
         }).catch(function(e){ console.error(e); });
         var t=document.getElementById('toggle-menu'); if(t) t.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
-        MONDAY=currentMonday();
+        MONDAY=currentMonday();          // al iniciar siempre la semana en curso
+        setupWeekScroll();
         if(WORKER_ID){ loadWorkerDoc(); }
-        else { renderWeekLabel(); renderHead(); renderKpiSelect(); renderEvalTable(); renderKpis(); }
+        else { renderWeekLabel(); renderEvalTable(); }
         setInterval(function(){ if(WORKER_ID) loadWorkerDoc(); }, 30000);
     });
     </script>

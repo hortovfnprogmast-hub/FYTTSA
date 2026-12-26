@@ -73,14 +73,19 @@
         .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--text-main); color:#fff; padding:12px 22px; border-radius:12px; font-size:13px; font-weight:600; z-index:1100; opacity:0; transition:opacity .25s; pointer-events:none; }
         .toast.show { opacity:1; }
 
-        /* Navegación de semana con flechas izq/der (lunes a domingo) */
-        .week-nav { display:flex; align-items:center; gap:8px; background:#fff; border:1.5px solid var(--border-color); border-radius:10px; padding:4px 6px; }
-        .wn-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:32px; height:32px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); flex-shrink:0; }
-        .wn-btn:hover { border-color:var(--primary-blue); background:#fff; }
-        .wn-btn i { width:16px; height:16px; }
-        .wn-btn:disabled { opacity:.35; cursor:default; }
-        .wn-label { display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:13px; color:var(--text-main); white-space:nowrap; }
-        .wn-label i { width:15px; height:15px; color:var(--text-muted); }
+        /* Banner de semana navegable con scroll (rueda / deslizar / ▲▼) */
+        .week-banner { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#fff; border:1.5px solid var(--border-color); border-radius:12px; padding:10px 14px; position:sticky; top:0; z-index:20; }
+        .week-banner > i { width:18px; height:18px; color:var(--text-muted); flex-shrink:0; }
+        .wb-txt { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-weight:800; font-size:14px; color:var(--text-main); }
+        .wb-chip { background:var(--success); color:#fff; border-radius:8px; padding:2px 8px; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+        .wb-nav { display:flex; gap:6px; }
+        .wb-btn { background:var(--bg-color); border:1px solid var(--border-color); border-radius:8px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:var(--text-main); }
+        .wb-btn:hover { border-color:var(--primary-blue); background:#fff; }
+        .wb-btn i { width:15px; height:15px; }
+        .wb-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); font-weight:600; margin:6px 2px 2px; }
+        .wb-hint i { width:13px; height:13px; }
+        .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
+        .obs-snippet { font-size:9px; color:var(--text-muted); max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
 
         /* Formulario Nuevo KPI */
         .nk-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
@@ -131,21 +136,24 @@
 
             <div class="tab-content active" id="tab-evaluar">
                 <div class="card">
-                    <div class="card-title"><i data-lucide="user-cog"></i> Colaborador y semana</div>
+                    <div class="card-title"><i data-lucide="user-cog"></i> Colaborador</div>
                     <div class="toolbar">
                         <div class="form-group" style="min-width:240px"><label>Colaborador</label><select class="form-select" id="wk-select" onchange="onSelectWorker()"></select></div>
-                        <div class="form-group">
-                            <label>Semana (lunes a domingo)</label>
-                            <div class="week-nav">
-                                <button class="wn-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-left"></i></button>
-                                <div class="wn-label"><i data-lucide="calendar-range"></i> <span id="ws-label">—</span></div>
-                                <button class="wn-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-right"></i></button>
-                            </div>
-                        </div>
-                        <button class="btn btn-secondary" onclick="irSemanaActual()"><i data-lucide="calendar-check"></i> Hoy</button>
                     </div>
+                </div>
 
-                    <div class="card-title" style="margin-top:6px"><i data-lucide="table"></i> Evaluación</div>
+                <div class="week-banner" id="week-banner">
+                    <i data-lucide="calendar-range"></i>
+                    <div class="wb-txt"><span id="ws-label">—</span><span class="wb-chip" id="wb-chip" style="display:none">Semana en curso</span></div>
+                    <div class="wb-nav">
+                        <button class="wb-btn" onclick="prevWeek()" title="Semana anterior"><i data-lucide="chevron-up"></i></button>
+                        <button class="wb-btn" onclick="nextWeek()" title="Semana siguiente"><i data-lucide="chevron-down"></i></button>
+                    </div>
+                </div>
+                <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza hacia arriba o abajo para cambiar de semana</div>
+
+                <div class="card">
+                    <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
                     <div class="table-wrap"><table class="eval-table"><thead id="thead-eval"></thead><tbody id="tbody-eval"></tbody></table></div>
                     <div id="eval-empty" style="display:none"></div>
                     <div id="eval-summary" style="margin-top:14px"></div>
@@ -330,13 +338,32 @@
         WORKER_DOC=d;
     }
 
-    // ============ Navegación de semana (flechas izq/der) ============
+    // ============ Navegación de semana: scroll arriba/abajo + botones ▲▼ ============
     function renderWeekLabel(){
-        var el=document.getElementById('ws-label'); if(el) el.textContent=weekRangeStr();
+        var el=document.getElementById('ws-label'); if(el) el.textContent='Semana del '+weekRangeStr();
+        var chip=document.getElementById('wb-chip'); if(chip){ chip.style.display=(MONDAY.getTime()===currentMonday().getTime())?'':'none'; }
     }
     function prevWeek(){ if(!canPrev()){ showToast('Llegaste al inicio del rango (dic 2026)'); return; } MONDAY.setDate(MONDAY.getDate()-7); renderAll(); }
     function nextWeek(){ if(!canNext()){ showToast('Llegaste al final del rango (dic 2027)'); return; } MONDAY.setDate(MONDAY.getDate()+7); renderAll(); }
-    function irSemanaActual(){ MONDAY=currentMonday(); renderAll(); showToast('Semana en curso: '+weekRangeStr()); }
+
+    // ---- Corte de envío de la evidencia (definido por el administrador) ----
+    // Devuelve true si YA venció el plazo para subir la evidencia de ese KPI en esa fecha.
+    function corteVencido(ind, fecha){
+        if(!ind) return false;
+        var p=String(fecha||'').split('-'); if(p.length!==3) return false;
+        var d=new Date(+(p[0]),+(p[1])-1,+(p[2]));
+        var hm=String(ind.hora||'23:59').split(':');
+        if(ind.corte==='todos' || !ind.corte){ d.setHours(+(hm[0]||23),+(hm[1]||59),0,0); return Date.now()>d.getTime(); }
+        var dow=(d.getDay()+6)%7;                  // 0 = lunes
+        var diaSemana=(ind.diaSemana==null)?null:+ind.diaSemana;
+        if(diaSemana!=null && dow!==diaSemana){
+            var corte=new Date(d); corte.setDate(d.getDate()+(diaSemana-dow+7)%7);
+            corte.setHours(+(hm[0]||23),+(hm[1]||59),0,0);
+            return Date.now()>corte.getTime();
+        }
+        d.setHours(+(hm[0]||23),+(hm[1]||59),0,0);
+        return Date.now()>d.getTime();
+    }
 
     // ============ Tabla de evaluación (KPI × días de la semana) ============
     function renderEvalTable(){
@@ -363,9 +390,10 @@
                 var isToday=f===today;
                 return '<td class="day" style="'+(isToday?'background:#fafbfc;':'')+'">'
                     +'<input type="number" min="0" max="100" value="'+(v==null?'':v)+'" onchange="setScore(\''+f+'\',\''+escapeHtml(ind.id)+'\',this.value)" oninput="updateAvgs(\''+escapeHtml(ind.id)+'\')">'
-                    +(ev?'<div class="ev-dot" style="cursor:pointer" onclick="verEvidencia(\''+f+'\',\''+escapeHtml(ind.id)+'\')" title="Evidencia del trabajador: '+escapeHtml((ev.observacion||'').slice(0,80))+'"></div>':'')
-                    +(ev&&ev.observacion?'<div style="font-size:9px;color:var(--text-muted);max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer" onclick="verEvidencia(\''+f+'\',\''+escapeHtml(ind.id)+'\')" title="'+escapeHtml(ev.observacion)+'">'+escapeHtml(ev.observacion)+'</div>':'')
-                    +'</td>';
+                    +'<div class="day-actions">'
+                    +(ev?'<span class="ev-dot" style="cursor:pointer" onclick="verEvidencia(\''+f+'\',\''+escapeHtml(ind.id)+'\')" title="Evidencia del trabajador: '+escapeHtml((ev.observacion||'').slice(0,80))+'"></span>':'')
+                    +(ev&&ev.observacion?'<div class="obs-snippet" onclick="verEvidencia(\''+f+'\',\''+escapeHtml(ind.id)+'\')" title="Observación del trabajador: '+escapeHtml(ev.observacion)+'">'+escapeHtml(ev.observacion)+'</div>':'')
+                    +'</div></td>';
             }).join('');
             var avg=kpiWeekAvg(ind.id);
             return '<tr><td class="kpi-col"><b>'+escapeHtml(ind.nombre)+'</b><br><span style="font-size:10px;color:var(--text-muted)">'+viaStr(ind)+' · '+corteStr(ind)+(ind.pct!=null?' · vale '+ind.pct+'%':'')+'</span></td>'+cells+'<td class="weekavg" id="wa-'+escapeHtml(ind.id)+'" style="color:'+colorPct(avg)+'">'+avgCell(avg)+'</td></tr>';
@@ -520,7 +548,8 @@
             var link=document.getElementById('link-control-kpis')||document.getElementById('link-kpis'); if(link) link.classList.add('active');
         }).catch(function(e){ console.error(e); });
         var t=document.getElementById('toggle-menu'); if(t) t.addEventListener('click', function(){ document.getElementById('sidebar').classList.toggle('open'); });
-        MONDAY=currentMonday();
+        MONDAY=currentMonday();          // al iniciar siempre la semana en curso
+        setupWeekScroll();
         loadUsers().then(function(){ return loadAllDocs(); }).then(function(){
             if(USERS.length){ WORKER_ID=USERS[0].id; }
             ensureWorkerDoc();
@@ -528,6 +557,28 @@
         });
         setInterval(function(){ loadAllDocs().then(function(){ renderKpis(); if(TAB==='evaluar') renderEvalTable(); }); }, 30000);
     });
+
+    // ============ Scroll de semana (rueda del ratón arriba/abajo o deslizar) ============
+    function setupWeekScroll(){
+        var el=document.querySelector('.content')||document.body;
+        var acc=0;
+        el.addEventListener('wheel', function(e){
+            if(document.getElementById('modal-overlay').style.display==='flex') return;
+            acc+=(e.deltaY||0);
+            if(Math.abs(acc)>=120){ if(acc<0){ prevWeek(); } else { nextWeek(); } acc=0; }
+            e.preventDefault();
+        }, { passive:false });
+        // táctil: deslizar vertical corto cambia de semana
+        var ty=null, tx=null;
+        el.addEventListener('touchstart', function(e){ ty=(e.touches[0]||{}).clientY; tx=(e.touches[0]||{}).clientX; }, { passive:true });
+        el.addEventListener('touchend', function(e){
+            if(ty==null) return;
+            var cy=(e.changedTouches[0]||{}).clientY, cx=(e.changedTouches[0]||{}).clientX;
+            var dy=cy-ty, dx=(cx==null?0:cx-tx);
+            if(Math.abs(dy)>60 && Math.abs(dy)>Math.abs(dx)*1.5){ if(dy<0){ prevWeek(); } else { nextWeek(); } }
+            ty=null; tx=null;
+        }, { passive:true });
+    }
     </script>
 </body>
 </html>
