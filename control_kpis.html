@@ -45,6 +45,22 @@
         .tab-content.active { display:block; }
         .card { background:#fff; border-radius:20px; padding:24px; border:1px solid var(--border-color); box-shadow:0 4px 12px rgba(0,0,0,.04); margin-bottom:20px; }
         .card-title { font-size:16px; font-weight:700; color:var(--text-main); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+        /* Cabecera de la tarjeta Evaluación: título a la izquierda, colaborador+semana y promedio a la derecha */
+        .card-head { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        .card-head .card-title { margin-bottom:0; }
+        .wk-info { flex:1; min-width:130px; text-align:right; }
+        .wk-name { font-size:13px; font-weight:800; color:var(--text-main); }
+        .wk-days { font-size:11px; color:var(--text-muted); font-weight:600; }
+        .wk-avg { text-align:right; }
+        .wk-avg-label { font-size:10px; color:var(--text-muted); font-weight:700; text-transform:uppercase; letter-spacing:.3px; }
+        .wk-avg-value { font-size:24px; font-weight:800; line-height:1.1; }
+        /* Botones de la tabla de KPIs: editar (rojo) y eliminar (negro), íconos blancos */
+        .act-btn { display:inline-flex; align-items:center; justify-content:center; width:30px; height:30px; border:none; border-radius:8px; cursor:pointer; font-family:inherit; }
+        .act-btn i, .act-btn svg { width:14px; height:14px; color:#fff; stroke:#fff; }
+        .act-edit { background:var(--danger); }
+        .act-edit:hover { background:#dc2626; }
+        .act-del { background:#000; }
+        .act-del:hover { background:#222; }
         .card-note { font-size:12px; color:var(--text-muted); margin-bottom:14px; }
         .btn { display:inline-flex; align-items:center; gap:8px; background:var(--primary-blue); color:#fff; border:none; padding:9px 16px; border-radius:10px; font-weight:700; cursor:pointer; font-size:13px; font-family:inherit; }
         .btn:hover { opacity:.9; }
@@ -61,7 +77,7 @@
         table { width:100%; border-collapse:collapse; font-size:13px; }
         .table-wrap { overflow-x:auto; }
         th,td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border-color); vertical-align:middle; }
-        th { background:var(--bg-color); font-weight:700; color:var(--text-muted); text-transform:uppercase; font-size:11px; white-space:nowrap; }
+        th { background:var(--bg-color); font-weight:800; color:#000; text-transform:uppercase; font-size:11px; white-space:nowrap; }
         tr:hover td { background:#fafbfc; }
         .badge { display:inline-block; padding:3px 10px; border-radius:12px; font-size:11px; font-weight:700; white-space:nowrap; }
         .empty-state { text-align:center; padding:36px 20px; color:var(--text-muted); }
@@ -82,7 +98,7 @@
         .wb-btn { background:#000; border:1px solid #000; border-radius:8px; width:34px; height:34px; display:flex; align-items:center; justify-content:center; cursor:pointer; color:#fff; }
         .wb-btn:hover { background:#222; border-color:#222; }
         .wb-btn i { width:17px; height:17px; color:#fff; }
-        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:#000; border:1px solid #000; border-radius:8px; padding:7px 12px; font-size:12px; font-weight:700; color:#fff; cursor:pointer; font-family:inherit; white-space:nowrap; }
+        .wb-hoy-btn { display:inline-flex; align-items:center; gap:6px; background:#000; border:1px solid #000; border-radius:8px; height:34px; padding:0 12px; font-size:12px; font-weight:700; color:#fff; cursor:pointer; font-family:inherit; white-space:nowrap; }
         .wb-hoy-btn:hover { background:#222; border-color:#222; }
         .wb-hoy-btn i { width:13px; height:13px; color:#fff; }
         /* Móvil: todo el banner en UN solo renglón (etiqueta corta, sin chip, botones compactos) */
@@ -94,13 +110,13 @@
             .wb-side { gap:5px; }
             .wb-btn { width:30px; height:30px; border-radius:7px; }
             .wb-btn i { width:15px; height:15px; }
-            .wb-hoy-btn { padding:6px 9px; font-size:11px; border-radius:7px; }
+            .wb-hoy-btn { height:30px; padding:0 9px; font-size:11px; border-radius:7px; }
             .wb-hoy-btn i { display:none; }
         }
         .wb-hint { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--text-muted); font-weight:600; margin:6px 2px 2px; }
         .wb-hint i { width:13px; height:13px; }
         .day-actions { display:flex; flex-direction:column; align-items:center; gap:2px; margin-top:3px; }
-        .kpi-sub { display:inline-block; font-size:19px; color:var(--text-muted); line-height:1.3; max-width:240px; white-space:normal; }
+        .kpi-sub { display:inline-block; font-size:12.5px; color:var(--text-muted); line-height:1.3; max-width:240px; white-space:normal; }
         .no-eval { display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#000; }
         .no-eval .nike-check { width:16px; height:16px; display:block; }
         .obs-snippet { font-size:9px; color:var(--text-muted); max-width:64px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
@@ -171,10 +187,13 @@
                 <div class="wb-hint"><i data-lucide="mouse"></i> Desplaza o usa las flechas ◀ ▶ para cambiar de semana</div>
 
                 <div class="card">
-                    <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
+                    <div class="card-head">
+                        <div class="card-title"><i data-lucide="table"></i> Evaluación</div>
+                        <div class="wk-info"><div class="wk-name" id="wk-name">—</div><div class="wk-days" id="wk-days">—</div></div>
+                        <div class="wk-avg"><div class="wk-avg-label">Promedio semanal</div><div class="wk-avg-value" id="wk-avg">—</div></div>
+                    </div>
                     <div class="table-wrap"><table class="eval-table"><thead id="thead-eval"></thead><tbody id="tbody-eval"></tbody></table></div>
                     <div id="eval-empty" style="display:none"></div>
-                    <div id="eval-summary" style="margin-top:14px"></div>
                 </div>
             </div>
 
@@ -197,7 +216,7 @@
                 </div>
                 <div class="card">
                     <div class="card-title"><i data-lucide="list"></i> KPIs del colaborador</div>
-                    <div class="table-wrap"><table><thead><tr><th>Indicador</th><th>Vía</th><th>Corte de envío</th><th>Vale</th><th></th></tr></thead><tbody id="kpi-tbody"></tbody></table></div>
+                    <div class="table-wrap"><table><thead><tr><th>Indicador</th><th>Vía</th><th>Corte de envío</th><th>Vale</th><th>Acción</th></tr></thead><tbody id="kpi-tbody"></tbody></table></div>
                     <div id="kpi-empty" style="display:none"></div>
                 </div>
             </div>
@@ -393,13 +412,12 @@
         var thead=document.getElementById('thead-eval');
         var tbody=document.getElementById('tbody-eval');
         var empty=document.getElementById('eval-empty');
-        var summary=document.getElementById('eval-summary');
         renderWeekLabel();
         if(!WORKER_ID||!WORKER_DOC||!WORKER_DOC.indicators||!WORKER_DOC.indicators.length){
             thead.innerHTML=''; tbody.innerHTML='';
             empty.style.display='block';
             empty.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>'+(WORKER_ID?'Este colaborador no tiene KPIs.':'Selecciona un colaborador.')+'</div><div style="margin-top:8px"><button class="btn" onclick="switchTab(\'config\')"><i data-lucide="plus-circle"></i> Crear el primero en Nuevo KPI</button></div></div>';
-            summary.innerHTML='';
+            renderSummary();
             lucide.createIcons();
             return;
         }
@@ -419,7 +437,7 @@
                 var evaluable=(diaCorte==null)||(di===diaCorte);
                 if(!evaluable){
                     // día no evaluable: círculo negro con palomita blanca (ese día no se pide porcentaje)
-                    return '<td class="day" style="background:#f6f8f9">'
+                    return '<td class="day">'
                         +'<span class="no-eval" title="'+escapeHtml(corteStr(ind))+' — este día no se evalúa"><svg class="nike-check" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>'
                         +'</td>';
                 }
@@ -439,12 +457,15 @@
     }
     function avgCell(avg){ return avg==null?'—':'<span class="pct-bar"><span class="pct-fill" style="width:'+avg+'%;background:'+colorPct(avg)+'"></span></span>'+avg+'%'; }
     function renderSummary(){
-        var s=document.getElementById('eval-summary'); if(!s)return;
-        var ov=overallWeek();
-        s.innerHTML='<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;padding:12px 14px;background:var(--bg-color);border-radius:12px">'
-            +'<div><div style="font-size:11px;color:var(--text-muted);font-weight:700;text-transform:uppercase">Promedio semanal</div><div style="font-size:24px;font-weight:800;color:'+colorPct(ov)+'">'+(ov==null?'—':ov+'%')+'</div></div>'
-            +'<div style="font-size:12px;color:var(--text-muted);font-weight:600">Colaborador: <b style="color:var(--text-main)">'+escapeHtml(nombreUsuario(WORKER_ID))+'</b> · '+escapeHtml(weekRangeStr())+'</div>'
-        +'</div>';
+        // Cabecera de la tarjeta Evaluación: colaborador + semana + promedio semanal general
+        var nEl=document.getElementById('wk-name'); if(nEl) nEl.textContent=(WORKER_ID?nombreUsuario(WORKER_ID):'—');
+        var dEl=document.getElementById('wk-days'); if(dEl) dEl.textContent=weekRangeStr();
+        var aEl=document.getElementById('wk-avg');
+        if(aEl){
+            var ov=overallWeek();
+            aEl.textContent=(ov==null?'—':ov+'%');
+            aEl.style.color=colorPct(ov);
+        }
     }
     function updateAvgs(indId){
         var avg=kpiWeekAvg(indId);
@@ -504,7 +525,7 @@
         if(!inds.length){ tb.innerHTML=''; if(em){em.style.display='block'; em.innerHTML='<div class="empty-state"><i data-lucide="inbox"></i><div>Sin KPIs para '+escapeHtml(nombreUsuario(w))+'.</div></div>';} lucide.createIcons(); return; }
         if(em) em.style.display='none';
         tb.innerHTML=inds.map(function(ind){
-            return '<tr><td><b>'+escapeHtml(ind.nombre)+'</b></td><td><span class="via-badge">'+escapeHtml(viaStr(ind))+'</span></td><td style="font-size:12px">'+escapeHtml(corteStr(ind))+'</td><td style="font-weight:800">'+(ind.pct!=null?ind.pct+'%':'—')+'</td><td style="white-space:nowrap"><button class="btn btn-secondary" style="padding:6px 10px" onclick="abrirEditarKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')" title="Editar todos los rubros del KPI"><i data-lucide="pencil"></i></button> <button class="btn btn-danger" style="padding:6px 10px" onclick="delKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')"><i data-lucide="trash-2"></i></button></td></tr>';
+            return '<tr><td><b>'+escapeHtml(ind.nombre)+'</b></td><td><span class="via-badge">'+escapeHtml(viaStr(ind))+'</span></td><td style="font-size:12px">'+escapeHtml(corteStr(ind))+'</td><td style="font-weight:800">'+(ind.pct!=null?ind.pct+'%':'—')+'</td><td style="white-space:nowrap"><button class="act-btn act-edit" onclick="abrirEditarKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')" title="Editar todos los rubros del KPI"><i data-lucide="pencil"></i></button> <button class="act-btn act-del" onclick="delKpi(\''+escapeHtml(w)+'\',\''+escapeHtml(ind.id)+'\')" title="Eliminar el KPI"><i data-lucide="trash-2"></i></button></td></tr>';
         }).join('');
         lucide.createIcons();
     }
